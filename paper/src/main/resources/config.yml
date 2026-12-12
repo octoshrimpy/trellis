@@ -1,0 +1,31 @@
+# How players get the resource pack with the dialog fonts.
+pack:
+  # auto:        craftengine when CraftEngine is installed, otherwise builtin
+  # craftengine: CraftEngine puts the fonts into its own pack
+  # builtin:     this plugin offers trellis-pack.zip itself, on the port below
+  # url:         you upload trellis-pack.zip somewhere, and set url
+  # manual:      you add trellis-pack.zip to your server's pack yourself
+  delivery: auto
+  port: 8127
+  # Address players download from. Empty: the address they joined with.
+  host: ""
+  url: ""
+  required: false
+  # Question shown when the pack is offered. Empty: Minecraft's own.
+  prompt: ""
+  # Line above dialogs for players who don't have the pack. They get Minecraft's own buttons instead.
+  missing-text: "<gray>Accept the server's resource pack to see this properly."
+
+# What the actions 'command', 'console' and 'function' of a layout may run.
+commands:
+  # Commands run as the player, who needs the permission for them as usual. * stands for anything.
+  player: ["*"]
+  # Commands run as the console. * stands for one word, so "give * emerald *" allows "give Steve emerald 3".
+  console: []
+  # Datapack functions run as the player, but with the rights of a function. "shop:*" allows a whole namespace.
+  functions: []
+
+# Clicks above this are ignored.
+clicks-per-second: 10
+# Layouts nobody touched for this long are closed.
+expire-minutes: 30

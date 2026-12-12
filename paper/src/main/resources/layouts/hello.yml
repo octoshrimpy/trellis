@@ -1,0 +1,23 @@
+# /layout show <you> trellis:hello
+title: Hello
+width: 320
+state:
+  particles: true
+body:
+  - grid: 2
+    children:
+      - entry: Layouts
+        icon: writable_book
+        text: This file is plugins/Trellis/layouts/hello.yml. Change it and run /layout reload.
+      - entry: Two columns
+        icon: ladder
+        text: Nobody placed anything by hand here.
+  - toggle: Particles
+    bind: particles
+  - text: "Particles are {{ particles ? 'on' : 'off' }}, {{ player.name }}."
+    style: muted
+    visible: "{{ player }}"
+data:
+  player: {name: Steve}
+actions:
+  - button: Close

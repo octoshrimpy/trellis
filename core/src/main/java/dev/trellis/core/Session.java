@@ -74,6 +74,9 @@ public final class Session {
         return out;
     }
 
+    /** Whether the last render had something with this action number. */
+    public boolean offers(int action) { return action >= 0 && action < clicks.size(); }
+
     /** Id of the button or card behind a click of the last render, or null when it belongs to another control. */
     public String clicked(int action) { return action >= 0 && action < origins.size() ? origins.get(action).id() : null; }
 

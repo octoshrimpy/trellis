@@ -1,0 +1,26 @@
+name: Trellis
+version: '${version}'
+main: dev.trellis.paper.TrellisPlugin
+api-version: '26.3'
+description: Layouts for Minecraft's dialogs, written in JSON, YAML, Skript or Java.
+softdepend: [CraftEngine, Skript]
+commands:
+  layout:
+    description: Shows, checks and reloads layouts.
+    aliases: [trellis]
+permissions:
+  trellis.command.show: {default: op, description: Open a layout for a player}
+  trellis.command.list: {default: op, description: List all layouts}
+  trellis.command.inspect: {default: op, description: Show what a layout is made of}
+  trellis.command.validate: {default: op, description: Show mistakes in layouts}
+  trellis.command.export: {default: op, description: Write a layout as a vanilla dialog}
+  trellis.command.reload: {default: op, description: Read all layouts again}
+  trellis.command.*:
+    default: op
+    children:
+      trellis.command.show: true
+      trellis.command.list: true
+      trellis.command.inspect: true
+      trellis.command.validate: true
+      trellis.command.export: true
+      trellis.command.reload: true

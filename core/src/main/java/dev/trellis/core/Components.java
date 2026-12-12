@@ -130,6 +130,7 @@ public final class Components {
             p("actionColumns", "int", 2L, "Most buttons next to each other at the bottom."),
             p("theme", "key", "vanilla", "Theme name."), p("tokens", "any", null, "Changes to the theme's tokens."), p("styles", "any", null, "Named styles. A style named like a component applies to all of them."),
             p("state", "any", null, "Starting values for `bind`."), p("data", "any", null, "Example data, used until the server gives its own."),
+            p("sources", "any", null, "Data the server looks up before every redraw: a map of names to `score <objective>` or `storage <id> <path>`."),
             p("components", "any", null, "Reusable components of this layout."),
             p("draft", "bool", null, "Whether changes wait for a submit. Without it: yes when the layout has a submit action."),
             p("escape", "bool", true, "Whether Escape closes the dialog. If so and no bottom button leaves the dialog, a Close button is added, because only a button can tell the server about Escape."), p("pause", "bool", false, "Whether the dialog pauses a singleplayer game."),
