@@ -2,9 +2,13 @@ package dev.trellis.core;
 
 import java.util.List;
 
-/** One drawn state of a layout: everything a client or the studio needs to show it. */
+/**
+ * One drawn state of a layout: everything a client or the studio needs to show it.
+ *
+ * @param border color of the frame around it, -1 for none
+ */
 public record Frame(String title, int width, int height, List<Prim> prims, List<Footer> footer, int footerColumns, boolean escape, boolean pause,
-                    Box root, List<Control> controls, List<Problems.Problem> problems) {
+                    int border, int background, Box root, List<Control> controls, List<Problems.Problem> problems) {
     /**
      * A button Minecraft draws itself, below the layout. {@code action} -1: disabled. Texts may contain markup.
      *
@@ -29,5 +33,5 @@ public record Frame(String title, int width, int height, List<Prim> prims, List<
     /** A value that Minecraft's own input has to collect. {@code min}/{@code max}/{@code step} are for numbers. */
     public record Edit(String control, String key, String label, Object value, boolean number, boolean multiline, int maxLength, double min, double max, double step) {}
 
-    public Encoder.Encoded encode() { return Encoder.encode(prims, width, height); }
+    public Encoder.Encoded encode() { return Encoder.encode(prims, width, height, border, background); }
 }

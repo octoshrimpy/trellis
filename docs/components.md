@@ -608,6 +608,9 @@ Colors unless marked. Use a color token by name anywhere a color is expected.
 | `controlHeight` | 20 px |
 | `controlWidth` | 50 % |
 | `textShadow` | true |
+| `frame` | true |
+| `frameBorder` | `#5a5a5a` |
+| `frameBackground` | `#141414` |
 
 Named styles of the vanilla theme: `heading`, `paragraph`, `muted`, `danger`, `success`, `panel`, `card`.
 

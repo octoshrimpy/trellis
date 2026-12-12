@@ -16,8 +16,15 @@ body:
           - badge: Tamed
             visible: "{{ mob.owner }}"
       - divider: Health
-      - meter: "{{ mob.health / 2 }}"
-        max: "{{ mob.max / 2 }}"
+      - if: "{{ mob.max <= 40 }}"
+        children:
+          - meter: "{{ mob.health / 2 }}"
+            max: "{{ mob.max / 2 }}"
+        else:
+          - progress: "{{ mob.health }}"
+            max: "{{ mob.max }}"
+            label: "{{ mob.health }} / {{ mob.max }}"
+            color: danger
       - divider: Stats
       - row:
           - text: Speed
@@ -28,6 +35,7 @@ body:
       - row:
           - text: Owner
             width: 50
+            visible: "{{ mob.owner }}"
           - text: "{{ mob.owner }}"
             color: accent
 actions:

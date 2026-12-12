@@ -300,7 +300,7 @@ class SkriptTest {
 
     @Test void exampleScripts() throws Exception {
         // MockBukkit has no command system that Skript can use, so the commands start when their player joins
-        for (String f : List.of("settings", "inventory", "shop"))
+        for (String f : List.of("settings", "inventory", "shop", "mob-card"))
             assertEquals(List.of(), load(Files.readString(root.resolve("examples/skript/" + f + ".sk")).replaceAll("command /(\\w+):\n    trigger:", "on player world change:\n    name of player is \"$1\"\n    if 1 is 1:")), f);
         Map<String, PlayerMock> players = new HashMap<>();
         for (String c : List.of("uiinventory", "uisettings", "uishop")) {

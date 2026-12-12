@@ -32,6 +32,8 @@
 - The last glyph under the mouse that has a click event gets the click.
 - `plain_message` is a centred text widget; lines are centred one by one, so all must end at the same x.
 - A dialog body is one scrollable list; native inputs can't be placed inside a drawn layout.
+- A clicked message gets a white focus outline from the client, 10 px outside the layout (seen on the test server). Text is drawn
+  after it, so the frame covers it.
 - `after_action: none` is only allowed with `pause: false`.
 - CraftEngine's pack can only be read after it was made, so new icons need a second build.
 - 400 separate buttons: about 0.1 s to draw on the development machine, 0.7 MB of text.
@@ -47,6 +49,6 @@ See `docs/limitations.md`.
 - In a 26.3 client, with the proof of concept: metrics, positions, layers, item pictures, click areas, tooltips.
 
 ## Tests that could not be performed
-- The finished plugin has not been run on a real Paper server or seen in a client. This covers sending dialogs, scroll position after a
-  redraw, native input, pack delivery, CraftEngine, command storage and Skript commands. The tests replace those parts.
+- The finished plugin loads on a real Paper server with all examples, and dialogs were opened and clicked there. Not confirmed yet: scroll
+  position after a redraw, native input, a declined pack, CraftEngine, command storage, and the frame over the focus outline.
 - Browsers other than Chromium.

@@ -19,6 +19,7 @@ Setup: Paper 26.3, the plugin, Skript for part 4, `examples/datapack` in `datapa
 ## 2. Controls (`trellis:settings`)
 
 - [ ] open: every control reacts where it is drawn; a click doesn't close the dialog or flicker badly
+- [ ] open: no white outline blinks around the layout after a click; the frame stays as it is
 - [ ] open: where the scroll position and the keyboard focus are after a click in a scrolled dialog
 - [ ] open: clicking the text field opens Minecraft's own field; Done and Cancel both return with all other values kept
 - [ ] open: Save, Cancel and Escape each end the dialog once (`on layout submit/cancel/close` in Skript)
@@ -38,5 +39,5 @@ Setup: Paper 26.3, the plugin, Skript for part 4, `examples/datapack` in `datapa
 - [ ] open: `/layout show <you> shop:merchant` from the datapack; change its title, `/minecraft:reload`, show it again
 - [ ] open: a reload while the dialog is open: it keeps working
 - [ ] open: `sources` with a score and with command storage
-- [ ] open: `/uisettings`, `/uiinventory`, `/uishop`
+- [ ] open: `/uisettings`, `/uiinventory`, `/uishop`, and sneak + right-click on a mob with an empty hand
 - [ ] open: `/layout export trellis:changelog`, then the ZIP in a world **without** the plugin: `/dialog show`

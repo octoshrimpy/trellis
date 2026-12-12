@@ -10,8 +10,11 @@ import java.util.function.IntFunction;
 public final class NativeText {
     private NativeText() {}
 
-    /** A message has to be this much wider than its lines, or the client would break them. */
-    public static final int SLACK = 12;
+    /**
+     * How much wider than its lines a message is. The client breaks lines that come within 8 px of it, and the
+     * {@link Encoder#MARGIN frame} reaches half of this to each side.
+     */
+    public static final int SLACK = 2 * Encoder.MARGIN;
 
     /** Text with markup as JSON text in the game's own font. */
     public static Object markup(String s, Theme theme) {

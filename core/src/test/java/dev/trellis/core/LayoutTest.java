@@ -189,6 +189,34 @@ class LayoutTest {
         for (int y = 0; y < 9; y++) assertTrue(pack.containsKey("assets/trellis/font/t" + y + ".json") && pack.containsKey("assets/trellis/font/i" + y + ".json"));
     }
 
+    /** The frame has to lie on every pixel of the client's focus outline: one around (lines · 9 + 8) × (width + 20). */
+    @Test void frameCoversTheFocusOutline() {
+        for (int w : new int[] {40, 41, 320, 333, 1000}) for (int h : new int[] {1, 12, 100, 101, 107, Encoder.MAX_HEIGHT}) {
+            Encoder.Encoded e = Encoder.encode(List.of(), w, h, 0x112233, 0x445566);
+            int left = -NativeText.SLACK / 2, right = w + NativeText.SLACK / 2, top = -Encoder.TOP - 4, bottom = e.lines().size() * 9 - Encoder.TOP + 4, W = right - left, H = bottom - top;
+            int[] got = new int[W * H];
+            Decoder.replay(e, ICONS, new Decoder.Target() {
+                public void rect(int x, int y, int a, int b, int c) {
+                    assertTrue(x >= left && y >= top && x + a <= right && y + b <= bottom, "outside the message, where the client would cut it off");
+                    for (int j = y; j < y + b; j++) for (int i = x; i < x + a; i++) got[(j - top) * W + i - left] = c;
+                }
+                public void glyph(Font.Glyph g, int x, int y, int c, boolean s, boolean b, boolean i) {}
+                public void texture(Icons.Layer l, int x, int y, int tint) {}
+                public void hit(int x, int y, int a, int b, int action, Object t) {}
+            });
+            for (int j = 0; j < H; j++) for (int i = 0; i < W; i++)
+                assertEquals(i == 0 || j == 0 || i == W - 1 || j == H - 1 ? 0x112233 : 0x445566, got[j * W + i], w + "x" + h + " at " + i + "," + j);
+            // the client breaks a line as soon as it gets wider than the message without its padding
+            int x = 0, far = 0;
+            for (Encoder.Run r : e.lines().get(0)) for (char c : r.text().toCharArray()) {
+                x += r.font().equals("trellis:space") || c < 0xE020 && c >= 0xE000 ? (c >= 0xE010 ? -1 : 1) << (c & 15) : (1 << (c & 15)) + 1;
+                far = Math.max(far, x);
+            }
+            assertTrue(far <= w + NativeText.SLACK - 8, "line gets " + far + " wide");
+            assertTrue(bottom >= Math.min(h, Encoder.MAX_HEIGHT) + 7);
+        }
+    }
+
     @Test void pngsAreReadable() throws Exception {
         for (var e : Pack.build(ICONS, Map.of(), false).entrySet()) if (e.getKey().endsWith(".png")) assertNotNull(javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(e.getValue())), e.getKey());
         var i = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(Pack.png(new int[] {0x01FFFFFF, 0xFF112233}, 2, 1)));

@@ -58,7 +58,7 @@ final class Builder {
         if (escape && footer.stream().noneMatch(b -> b.leaves() && b.action() >= 0))
             footer(new Node("close", Map.of("id", "close"), List.of(), List.of(), "actions", 0), env, footer);
         missing(env);
-        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)), escape, Boolean.TRUE.equals(env.value(p.get("pause"))), root, controls, problems.list());
+        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)), escape, Boolean.TRUE.equals(env.value(p.get("pause"))), theme.flag("frame") ? Math.max(0, theme.color("frameBorder")) : -1, Math.max(0, theme.color("frameBackground")), root, controls, problems.list());
     }
 
     private void missing(Env env) {

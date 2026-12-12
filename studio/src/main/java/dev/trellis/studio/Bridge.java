@@ -162,7 +162,7 @@ public final class Bridge {
         for (Frame.Footer b : f.footer()) footer.add(map("label", Markup.plain(b.label()), "tooltip", b.tooltip() == null ? null : Markup.plain(b.tooltip()), "width", (long) b.width(), "action", (long) b.action(), "exit", b == exit));
         for (Frame.Control c : f.controls()) controls.add(map("id", c.id(), "type", c.type(), "key", c.key(), "value", c.value(), "enabled", c.enabled()));
         more.addAll(session.layout == null ? List.of() : f.problems());
-        return out(map("title", Markup.plain(f.title()), "width", (long) f.width(), "height", (long) f.height(), "ops", ops, "boxes", boxes, "footer", footer, "footerColumns", (long) f.footerColumns(),
+        return out(map("title", Markup.plain(f.title()), "width", (long) f.width(), "height", (long) f.height(), "outer", (long) e.height() + 8, "ops", ops, "boxes", boxes, "footer", footer, "footerColumns", (long) f.footerColumns(),
             "controls", controls, "values", session.all(), "pending", session.pending(), "drafts", session.drafts(), "problems", problems(more.list())));
     }
 

@@ -56,16 +56,16 @@ public final class Preview {
             Frame frame = s.render();
             if (parts.length > 1) for (String c : parts[1].split(",")) { System.out.println("  click " + c + ": " + s.click(Integer.parseInt(c))); frame = s.render(); }
             problems.addAll(frame.problems());
-            BufferedImage img = new BufferedImage(frame.width() + 20, frame.height() + 46, BufferedImage.TYPE_INT_RGB);
+            BufferedImage img = new BufferedImage(frame.width() + 20, frame.height() + 60, BufferedImage.TYPE_INT_RGB);
             Painter t = new Painter(img, files, 10, 10);
             t.rect(-10, -10, img.getWidth(), img.getHeight(), 0x10141A);
             Encoder.Encoded e = frame.encode();
             Decoder.replay(e, icons, t);
             int n = frame.footer().size(), w = n * 100 + (n - 1) * 4, x = (frame.width() - w) / 2;
             for (Frame.Footer b : frame.footer()) {
-                t.rect(x, frame.height() + 8, 100, 20, 0x6F6F6F);
+                t.rect(x, frame.height() + 24, 100, 20, 0x6F6F6F);
                 int cx = x + 50 - Font.width(Markup.plain(b.label()), false) / 2;
-                for (int cp : Font.clean(Markup.plain(b.label())).codePoints().toArray()) { if (cp != ' ') t.glyph(Font.glyph(cp), cx, frame.height() + 11, b.action() < 0 ? 0x2b2b2b : 0xFFFFFF, true, false, false); cx += Font.advance(cp, false); }
+                for (int cp : Font.clean(Markup.plain(b.label())).codePoints().toArray()) { if (cp != ' ') t.glyph(Font.glyph(cp), cx, frame.height() + 27, b.action() < 0 ? 0x2b2b2b : 0xFFFFFF, true, false, false); cx += Font.advance(cp, false); }
                 x += 104;
             }
             BufferedImage big = new BufferedImage(img.getWidth() * 2, img.getHeight() * 2, BufferedImage.TYPE_INT_RGB);

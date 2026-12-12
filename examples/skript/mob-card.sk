@@ -1,0 +1,23 @@
+# Sneak and right-click a mob with an empty hand to see its card.
+# The layout is examples/mob-card.yml, in plugins/Trellis/layouts.
+
+on right click on entity:
+    event-entity is a living entity
+    event-entity is not a player
+    player is sneaking
+    player's tool is air
+    cancel event
+    set {_e} to event-entity
+    set {_type} to "%type of {_e}%"
+    load layout "trellis:mob-card" into {_card}
+    set {_kind} to {_type} in proper case
+    set layout data "mob.name" of {_card} to display name of {_e} ? {_kind}
+    set layout data "mob.type" of {_card} to {_type}
+    set layout data "mob.icon" of {_card} to "%join (split {_type} at " ") with "_"%_spawn_egg"
+    # Skript counts in hearts, the layout in half hearts
+    set layout data "mob.health" of {_card} to round(health of {_e} * 2)
+    set layout data "mob.max" of {_card} to round(max health of {_e} * 2)
+    set layout data "mob.speed" of {_card} to round((movement speed attribute of {_e} ? 0) * 100)
+    set layout data "mob.age" of {_card} to "Baby" if {_e} is a baby, else "Adult"
+    set layout data "mob.owner" of {_card} to "%owner of {_e} ? ""%"
+    show layout {_card} to player

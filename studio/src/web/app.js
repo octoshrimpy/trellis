@@ -356,9 +356,9 @@ function drawView() {
   // Minecraft puts the exit button below the scrolling part and all other buttons at its end
   const exit = f.footer.find(b => b.exit), others = f.footer.filter(b => !b.exit), bottom = exit ? 33 : 5, top = 33, room = H - top - bottom;
   const rows = []; for (let i = 0; i < others.length; i += f.footerColumns) rows.push(others.slice(i, i + f.footerColumns));
-  const content = f.height + 10 + (rows.length ? rows.length * 22 + 8 : 0);
+  const content = f.outer + (rows.length ? rows.length * 22 + 8 : 0);
   scroll = Math.max(0, Math.min(scroll, content - room));
-  const ox = (W - f.width) >> 1, oy = top + 5 + (content < room ? 0 : -scroll);
+  const ox = (W - f.width) >> 1, oy = top + 10 + (content < room ? 0 : -scroll);
   origin = { x: ox, y: oy };
   g.save(); g.beginPath(); g.rect(0, top, W, room); g.clip();
   for (const o of f.ops) {
@@ -368,7 +368,7 @@ function drawView() {
     else if (o[0] === 't') texture(g, o[3], x, y, o[4], o[5], o[6]);
     else if (o[5] >= 0 || o[6]) { const last = spots.at(-1); if (last && last.layout && last.action === o[5] && last.tooltip === o[6] && last.y === y && last.h === o[4] && last.x + last.w >= x - 1) last.w = x + o[3] - last.x; else spots.push({ x, y, w: o[3], h: o[4], action: o[5], tooltip: o[6], layout: true }); }
   }
-  let y = oy + f.height + 8;
+  let y = oy - 10 + f.outer + 8;
   for (const r of rows) { const w = r.reduce((a, b) => a + b.width, 0) + 2 * (r.length - 1); let x = (W - w) >> 1; for (const b of r) { button(g, b, x, y, b.width); x += b.width + 2; } y += 22; }
   g.restore();
   g.fillStyle = '#ffffff30'; g.fillRect(0, top - 1, W, 1); g.fillRect(0, H - bottom, W, 1);
@@ -381,7 +381,7 @@ function drawView() {
   if ($('showHits').checked) { g.fillStyle = '#ff9a2e50'; spots.filter(s => s.action >= 0).forEach(s => g.fillRect(s.x, s.y, s.w, s.h)); }
   const bad = f.problems.filter(p => p.path).map(p => p.path);
   f.boxes.filter(b => bad.includes(b[0])).forEach(b => outline(b, '#ff5f52'));
-  if (W - f.width < 12) { g.fillStyle = '#ff5f52'; g.fillRect(0, 0, 1, H); g.fillRect(W - 1, 0, 1, H); }
+  if (W - f.width < 20) { g.fillStyle = '#ff5f52'; g.fillRect(0, 0, 1, H); g.fillRect(W - 1, 0, 1, H); }
   if (mode === 'select') f.boxes.filter(b => b[0] === selected && selected).forEach(b => outline(b, '#ffffff'));
   if (mode === 'try' && hover) tooltip(g, W, H);
 }
@@ -452,7 +452,7 @@ $('view').addEventListener('wheel', e => { scroll += Math.sign(e.deltaY) * 20; d
 function drawNotes() {
   const rows = [];
   if (frame?.failed) rows.push(el('div', { className: 'error', textContent: 'This can\'t be drawn: ' + frame.failed }));
-  if (frame && screen()[0] - frame.width < 12) rows.push(el('div', { className: 'warning', textContent: `The layout is ${frame.width} px wide and doesn't fit into this window. A server can't see how large a player's window is.` }));
+  if (frame && screen()[0] - frame.width < 20) rows.push(el('div', { className: 'warning', textContent: `The layout is ${frame.width} px wide and doesn't fit into this window. A server can't see how large a player's window is.` }));
   for (const p of frame?.problems ?? []) rows.push(el('div', { className: p.error ? 'error' : 'warning', textContent: (p.path ? p.path + ': ' : '') + p.message, onclick: () => { for (let q = p.path; q; q = q.replace(/(\.[^.[]*|\[\d+\])$/, '')) { if (find(q)) { selected = q; drawSide(); break; } if (!/[.[]/.test(q)) break; } } }));
   if (mode === 'try' && frame?.values) rows.push(el('div', { className: 'event', textContent: 'values ' + JSON.stringify(frame.values) + (frame.drafts ? ', not submitted ' + JSON.stringify(frame.pending) : '') }));
   for (const l of mode === 'try' ? log : []) rows.push(el('div', { className: 'event', textContent: l }));

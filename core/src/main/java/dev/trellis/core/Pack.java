@@ -40,6 +40,9 @@ public final class Pack {
         }
         shapes.add(shape(out, "hit8", 3, 3, 3, 7, Encoder.HIT, 1));
         shapes.add(shape(out, "hit32", 5, 5, 5, 7, Encoder.HIT + 16, 1));
+        // the upper edge of the frame, above the first line; see Encoder.MARGIN
+        for (int y : new int[] {Encoder.TOP - Encoder.MARGIN, Encoder.TOP - Encoder.MARGIN + 1})
+            font(out, "r" + y, List.of(spaces, bitmap(shapes.get(4)[0], Integer.parseInt(shapes.get(4)[1]), 7 - y, shapes.get(4)[2])));
         for (int y = Encoder.TOP; y < Encoder.ROWS; y++) {
             List<String> p = new ArrayList<>(List.of(spaces));
             for (String[] s : shapes) p.add(bitmap(s[0], Integer.parseInt(s[1]), 7 - y, s[2]));

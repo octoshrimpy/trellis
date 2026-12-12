@@ -199,6 +199,9 @@ styles:
 A layout uses it with `theme: night`, and the style with `style: price`. A style named like a component
 applies to all of them. A layout can also have its own `tokens` and `styles`.
 
+Every layout has a frame with a dark background. `tokens: {frameBorder: gold, frameBackground: "#202030"}` changes it and
+`tokens: {frame: false}` removes it; see [why it is there](limitations.md).
+
 ## Reusable components
 
 A component file has `params` and a `body`. This is `plugins/Trellis/components/ware.yml`:

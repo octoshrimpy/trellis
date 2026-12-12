@@ -4,6 +4,10 @@ What Minecraft doesn't allow:
 
 - **Dialogs can't be changed, only sent again.** Every click that changes something draws the dialog anew. What this does to the scroll
   position hasn't been checked in the game; see the [checklist](acceptance.md).
+- **The drawn part gets a white outline when it's clicked**, until the redrawn dialog arrives. It marks the keyboard focus and can't be
+  turned off, so every layout has a frame of its own on the same pixels, which covers it. The tokens `frameBorder` and `frameBackground`
+  change its colors. `frame: false` removes it, and the outline blinks again. The frame is 10 pixels outside the layout, so a
+  320 wide layout needs a window of 340 to show all of it.
 - **Text is typed on a separate screen.** Nothing native fits into a drawn layout.
 - **No dragging and no hover effects** except tooltips. A slider is moved by clicking on its track.
 - **The window's size is unknown** to a server. Too wide layouts are cut off.

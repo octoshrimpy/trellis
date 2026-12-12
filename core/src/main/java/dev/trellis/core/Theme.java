@@ -23,6 +23,7 @@ public final class Theme {
             {"field", "#000000"}, {"fieldBorder", "#a0a0a0"}, {"fieldText", "#e0e0e0"}, {"placeholder", "#8b8b8b"},
             {"track", "#3a3a3a"}, {"fill", "#4c9a48"}, {"knob", "#dcdcdc"}, {"badge", "#3f5f8f"}, {"divider", "#5a5a5a"}, {"slot", "#8b8b8b"},
             {"gap", 6L}, {"padding", 6L}, {"controlHeight", 20L}, {"controlWidth", 50L}, {"textShadow", true},
+            {"frame", true}, {"frameBorder", "#5a5a5a"}, {"frameBackground", "#141414"},
         };
         for (Object[] x : t) TOKENS.put((String) x[0], x[1]);
         STYLES.put("heading", new LinkedHashMap<>(Map.of("color", "heading")));

@@ -29,6 +29,12 @@ public final class Encoder {
     /** Tallest layout that can be drawn. */
     public static final int MAX_HEIGHT = ROWS - TOP;
 
+    /**
+     * The client draws a white 1 px outline around a message that was clicked, this far outside the layout (on the
+     * left, right and top). It can't be turned off, but text covers it, so a frame of our own goes on the same pixels.
+     */
+    public static final int MARGIN = 10;
+
     private final List<Line> lines = new ArrayList<>();
 
     private static final class Line {
@@ -70,9 +76,19 @@ public final class Encoder {
         return lines.get(i);
     }
 
-    public static Encoded encode(List<Prim> prims, int width, int height) {
+    public static Encoded encode(List<Prim> prims, int width, int height) { return encode(prims, width, height, -1, -1); }
+
+    /** @param border color of the frame around the layout, -1 for none */
+    public static Encoded encode(List<Prim> prims, int width, int height, int border, int background) {
         Encoder e = new Encoder();
-        e.line(Math.max(0, (Math.min(height, MAX_HEIGHT) + TOP + GRID - 1) / GRID - 1));
+        int below = border < 0 ? 0 : 4; // keeps the frame's lower edge away from the content
+        e.line(Math.max(0, (Math.min(height, MAX_HEIGHT) + TOP + below + GRID - 1) / GRID - 1));
+        if (border >= 0) {
+            // the message ends 4 px below its last line
+            int bottom = e.lines.size() * GRID - TOP + 4;
+            e.frame(-MARGIN, width + MARGIN, bottom, border);
+            e.frame(1 - MARGIN, width + MARGIN - 1, bottom - 1, background);
+        }
         boolean[] hidden = hidden(prims);
         for (int i = 0; i < prims.size(); i++) {
             if (hidden[i]) continue;
@@ -122,16 +138,26 @@ public final class Encoder {
     static final int[] MIN = {0, 0, 0, 0, 1, 2, 3}, MAX = {7, 6, 6, 6, 6, 7, 7};
     static final char RECT = '', HIT = '';
 
+    /** A filled rectangle that starts above the first line, where only the 16 px high pieces can be drawn. */
+    private void frame(int x, int to, int bottom, int color) {
+        int c = Math.min(MAX[4], log(to - x)), pw = 1 << c;
+        for (int at = x; at < to; at += pw) piece(Math.min(at, to - pw), x, (char) (RECT + 4 * 16 + c), pw, color, -1, null);
+        fill(x, 0, to - x, bottom, color);
+    }
+
     private void rect(Prim.Rect r) {
         int x0 = Math.max(0, r.x()), y0 = Math.max(0, r.y());
         int w = r.x() + r.w() - x0, h = Math.min(r.y() + r.h(), MAX_HEIGHT) - y0;
-        if (w <= 0 || h <= 0) return;
+        if (w > 0 && h > 0) fill(x0, y0, w, h, r.color());
+    }
+
+    private void fill(int x0, int y0, int w, int h, int color) {
         int wide = log(w), k = Math.min(6, log(h));
         while (MIN[k] > wide) k--;
         int c = Math.min(MAX[k], wide), pw = 1 << c, ph = 1 << k;
         for (int y = 0; y < h; y += ph) {
             int py = Math.min(y, h - ph);
-            for (int x = 0; x < w; x += pw) piece(x0 + Math.min(x, w - pw), y0 + py, (char) (RECT + k * 16 + c), pw, r.color(), -1, null);
+            for (int x = 0; x < w; x += pw) piece(x0 + Math.min(x, w - pw), y0 + py, (char) (RECT + k * 16 + c), pw, color, -1, null);
         }
     }
 
