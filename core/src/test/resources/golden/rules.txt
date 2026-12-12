@@ -1,23 +1,21 @@
-320x104
-rect 0,0 320x74 #3f3f3f
-rect 1,1 318x72 #1b1b1b
-text 8,8 39x10 #ffff55 Be kind
-text 8,24 7x10 #ffff55 1.
-text 16,24 247x10 #ffffff  Treat others the way you want to be treated.
-text 8,40 7x10 #ffff55 2.
-text 16,40 201x10 #ffffff  Don't take or break what isn't yours.
-text 8,56 7x10 #ffff55 3.
-text 16,56 209x10 #ffffff  Ask before you build next to someone.
-hit 64,83 125x20 0
-rect 64,83 125x20 #000000
-rect 65,84 123x18 #aaaaaa
-rect 66,85 122x17 #565656
-rect 66,85 121x16 #6f6f6f
-text 70,88 113x10 #ffffff Read the rules again
-hit 195,82 61x22 1
-rect 195,82 61x22 #000000
-rect 196,83 59x20 #aaaaaa
-rect 197,84 58x19 #565656
-rect 197,84 57x18 #6f6f6f
-icon 201,85 16x16 compass
-text 221,88 29x10 #ffffff Spawn
+320x94
+text 0,0 39x10 #ffff55 Be kind
+text 0,18 7x10 #ffff55 1.
+text 8,18 247x10 #ffffff  Treat others the way you want to be treated.
+text 0,36 7x10 #ffff55 2.
+text 8,36 201x10 #ffffff  Don't take or break what isn't yours.
+text 0,54 7x10 #ffff55 3.
+text 8,54 209x10 #ffffff  Ask before you build next to someone.
+hit 64,73 125x20 0
+rect 64,73 125x20 #000000
+rect 65,74 123x18 #aaaaaa
+rect 66,75 122x17 #565656
+rect 66,75 121x16 #6f6f6f
+text 70,78 113x10 #ffffff Read the rules again
+hit 195,72 61x22 1
+rect 195,72 61x22 #000000
+rect 196,73 59x20 #aaaaaa
+rect 197,74 58x19 #565656
+rect 197,74 57x18 #6f6f6f
+icon 201,75 16x16 compass
+text 221,78 29x10 #ffffff Spawn

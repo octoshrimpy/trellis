@@ -5,11 +5,13 @@ body:
     style: muted
   - toggle: Particles
     bind: particles
+    tooltip: Smoke, sparks and other effects around you
     default: true
   - checkbox: Show coordinates
     bind: coords
   - select: Difficulty
     bind: difficulty
+    tooltip: How hard mobs hit you
     options:
       peaceful: Peaceful
       easy: Easy
@@ -22,6 +24,7 @@ body:
     default: 8
   - input: Nickname
     bind: nickname
+    tooltip: Shown above your head and in chat
     placeholder: Not set
     maxLength: 16
 actions:

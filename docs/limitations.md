@@ -9,7 +9,9 @@ What Minecraft doesn't allow:
   change its colors. `frame: false` removes it, and the outline blinks again. The frame is 10 pixels outside the layout, so a
   320 wide layout needs a window of 340 to show all of it.
 - **Text is typed on a separate screen.** Nothing native fits into a drawn layout.
-- **No dragging and no hover effects** except tooltips. A slider is moved by clicking on its track.
+- **Hovering can't be noticed.** The client tells the server about clicks, never about where the mouse is. So there is no hover event and
+  nothing can light up. `tooltip` works on every component, and covers its label and its field.
+- **No dragging.** A slider is moved by clicking on its track.
 - **The window's size is unknown** to a server. Too wide layouts are cut off.
 - **Item pictures are flat.** Blocks show their side or front, not the 3D model. 47 items that Minecraft draws specially, such as
   chests, beds, shields and banners, have no picture.

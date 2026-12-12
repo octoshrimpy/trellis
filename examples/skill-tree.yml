@@ -30,11 +30,9 @@ body:
       - {use: skill, x: 136, y: 72, key: fortune, name: Fortune, icon: diamond}
       - {use: skill, x: 222, y: 72, key: vein, name: Vein miner, icon: netherite_pickaxe, open: "{{ state.learned['fortune'] }}"}
     height: 104
-  - panel:
-    children:
-      - heading: "{{ selected }}"
-      - text: Click a skill to read about it. Learn it when you have a point.
-        style: muted
+  - divider: "{{ selected }}"
+  - text: Click a skill to read about it. Learn it when you have a point.
+    style: muted
 actions:
   - button: Learn
     enabled: "{{ points > 0 }}"

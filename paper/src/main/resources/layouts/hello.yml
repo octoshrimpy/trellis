@@ -8,7 +8,7 @@ body:
     children:
       - entry: Layouts
         icon: writable_book
-        text: This file is plugins/Trellis/layouts/hello.yml. Change it and run /layout reload.
+        text: Edit hello.yml in the plugin's layouts folder and run /layout reload.
       - entry: Two columns
         icon: ladder
         text: Nobody placed anything by hand here.

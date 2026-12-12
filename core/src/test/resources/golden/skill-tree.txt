@@ -1,4 +1,4 @@
-300x182
+300x168
 text 0,0 75x10 #aaaaaa Points left: 2
 rect 149,46 1x30 #55ff55
 rect 63,75 174x1 #5a5a5a
@@ -21,8 +21,8 @@ rect 222,90 28x28 #3f3f3f
 rect 223,91 26x26 #262626
 hit 222,90 28x28 3 Vein miner
 icon 228,96 16x16 netherite_pickaxe
-rect 0,130 300x52 #3f3f3f
-rect 1,131 298x50 #1b1b1b
-text 8,138 29x10 #ffff55 haste
-text 8,154 269x10 #aaaaaa Click a skill to read about it. Learn it when you
-text 8,164 69x10 #aaaaaa have a point.
+rect 0,134 129x1 #5a5a5a
+text 135,130 29x10 #aaaaaa haste
+rect 170,134 130x1 #5a5a5a
+text 0,148 297x10 #aaaaaa Click a skill to read about it. Learn it when you have
+text 0,158 41x10 #aaaaaa a point.

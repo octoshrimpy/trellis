@@ -386,8 +386,8 @@ function drawView() {
   if (mode === 'try' && hover) tooltip(g, W, H);
 }
 function tooltip(g, W, H) {
-  const s = spots.findLast(s => inside(s, hover));
-  if (!s?.tooltip) return;
+  const s = spots.findLast(s => s.tooltip && inside(s, hover)); // like the client: what has no tooltip doesn't hide one below
+  if (!s) return;
   const lines = s.tooltip.replace(/<\/?[#a-z0-9]*>/gi, '').split('\n'), w = Math.max(...lines.map(textWidth)) + 8, h = lines.length * 10 + 8, x = Math.min(W - w - 2, hover.x + 10), y = Math.max(2, Math.min(H - h, hover.y - 12));
   g.fillStyle = '#100010f0'; g.fillRect(x, y, w, h); g.strokeStyle = '#5000ff80'; g.strokeRect(x + .5, y + .5, w - 1, h - 1);
   lines.forEach((l, i) => write(g, l, x + 4, y + 3 + i * 10));

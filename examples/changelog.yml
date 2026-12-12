@@ -29,6 +29,6 @@ body:
         icon: minecraft:cauldron
         text: Wash colour out of wool, beds and candles.
 actions:
-  - button: All changes
-    open: example:changelog_all
+  - button: Server rules
+    open: trellis:rules
   - button: Close

@@ -1,6 +1,6 @@
 300x136
 text 0,0 147x10 #aaaaaa Configure your experience.
-hit 0,18 300x16 0
+hit 0,18 300x16 0 Smoke, sparks and other effects around you
 text 0,21 53x10 #ffffff Particles
 rect 274,19 26x14 #000000
 rect 275,20 24x12 #4c9a48
@@ -9,6 +9,7 @@ hit 0,42 300x14 1
 rect 0,42 13x13 #a0a0a0
 rect 1,43 11x11 #000000
 text 19,44 93x10 #ffffff Show coordinates
+hit 0,64 300x20 -1 How hard mobs hit you
 text 0,69 59x10 #ffffff Difficulty
 hit 153,64 147x20 2
 rect 153,64 147x20 #a0a0a0
@@ -40,6 +41,7 @@ hit 263,93 8x14 18 15
 hit 271,93 9x14 19 16
 hit 284,95 16x10 3 Click to set exactly
 text 289,95 5x10 #ffffff 8
+hit 0,116 300x20 -1 Shown above your head and in chat
 text 0,121 47x10 #ffffff Nickname
 hit 153,116 147x20 4
 rect 153,116 147x20 #a0a0a0
