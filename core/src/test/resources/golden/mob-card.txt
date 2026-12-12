@@ -1,38 +1,36 @@
-240x118
-rect 0,0 240x118 #3f3f3f
-rect 1,1 238x116 #1b1b1b
-icon 8,10 16x16 wolf_spawn_egg
-text 30,8 41x10 #ffff55 Biscuit
-text 30,18 57x10 #aaaaaa Adult wolf
-rect 195,12 37x12 #3f5f8f
-text 199,13 29x10 #ffffff Tamed
-rect 8,38 88x1 #5a5a5a
-text 102,34 35x10 #aaaaaa Health
-rect 143,38 89x1 #5a5a5a
-icon 8,50 9x9 sprite:hud/heart/container
-icon 8,50 9x9 sprite:hud/heart/full
-icon 16,50 9x9 sprite:hud/heart/container
-icon 16,50 9x9 sprite:hud/heart/full
-icon 24,50 9x9 sprite:hud/heart/container
-icon 24,50 9x9 sprite:hud/heart/full
-icon 32,50 9x9 sprite:hud/heart/container
-icon 32,50 9x9 sprite:hud/heart/full
-icon 40,50 9x9 sprite:hud/heart/container
-icon 40,50 9x9 sprite:hud/heart/full
-icon 48,50 9x9 sprite:hud/heart/container
-icon 48,50 9x9 sprite:hud/heart/full
-icon 56,50 9x9 sprite:hud/heart/container
-icon 56,50 9x9 sprite:hud/heart/half
-icon 64,50 9x9 sprite:hud/heart/container
-icon 72,50 9x9 sprite:hud/heart/container
-icon 80,50 9x9 sprite:hud/heart/container
-rect 8,69 91x1 #5a5a5a
-text 105,65 29x10 #aaaaaa Stats
-rect 140,69 92x1 #5a5a5a
-text 8,82 29x10 #ffffff Speed
-rect 64,81 168x13 #000000
-rect 65,82 166x11 #3a3a3a
-rect 65,82 50x11 #4c9a48
+240x112
+icon 0,2 16x16 wolf_spawn_egg
+text 22,0 41x10 #ffff55 Biscuit
+text 22,10 57x10 #aaaaaa Adult wolf
+rect 203,4 37x12 #3f5f8f
+text 207,5 29x10 #ffffff Tamed
+rect 0,32 96x1 #5a5a5a
+text 102,28 35x10 #aaaaaa Health
+rect 143,32 97x1 #5a5a5a
+icon 0,46 9x9 sprite:hud/heart/container
+icon 0,46 9x9 sprite:hud/heart/full
+icon 8,46 9x9 sprite:hud/heart/container
+icon 8,46 9x9 sprite:hud/heart/full
+icon 16,46 9x9 sprite:hud/heart/container
+icon 16,46 9x9 sprite:hud/heart/full
+icon 24,46 9x9 sprite:hud/heart/container
+icon 24,46 9x9 sprite:hud/heart/full
+icon 32,46 9x9 sprite:hud/heart/container
+icon 32,46 9x9 sprite:hud/heart/full
+icon 40,46 9x9 sprite:hud/heart/container
+icon 40,46 9x9 sprite:hud/heart/full
+icon 48,46 9x9 sprite:hud/heart/container
+icon 48,46 9x9 sprite:hud/heart/half
+icon 56,46 9x9 sprite:hud/heart/container
+icon 64,46 9x9 sprite:hud/heart/container
+icon 72,46 9x9 sprite:hud/heart/container
+rect 0,67 99x1 #5a5a5a
+text 105,63 29x10 #aaaaaa Stats
+rect 140,67 100x1 #5a5a5a
+text 0,82 29x10 #ffffff Speed
+rect 56,81 184x13 #000000
+rect 57,82 182x11 #3a3a3a
+rect 57,82 55x11 #4c9a48
 text 139,82 17x10 #ffffff 30%
-text 8,100 29x10 #ffffff Owner
-text 64,100 23x10 #55ffff octo
+text 0,102 29x10 #ffffff Owner
+text 56,102 23x10 #55ffff octo

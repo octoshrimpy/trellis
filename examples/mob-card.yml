@@ -3,40 +3,38 @@ width: 240
 data:
   mob: {name: Biscuit, type: wolf, icon: wolf_spawn_egg, health: 13, max: 20, speed: 30, age: Adult, owner: octo}
 body:
-  - panel:
+  - row:
+      - icon: "{{ mob.icon }}"
+      - column:
+          - heading: "{{ mob.name }}"
+          - text: "{{ mob.age }} {{ mob.type }}"
+            style: muted
+        gap: 0
+        grow: 1
+      - badge: Tamed
+        visible: "{{ mob.owner }}"
+  - divider: Health
+  - if: "{{ mob.max <= 40 }}"
     children:
-      - row:
-          - icon: "{{ mob.icon }}"
-          - column:
-              - heading: "{{ mob.name }}"
-              - text: "{{ mob.age }} {{ mob.type }}"
-                style: muted
-            gap: 0
-            grow: 1
-          - badge: Tamed
-            visible: "{{ mob.owner }}"
-      - divider: Health
-      - if: "{{ mob.max <= 40 }}"
-        children:
-          - meter: "{{ mob.health / 2 }}"
-            max: "{{ mob.max / 2 }}"
-        else:
-          - progress: "{{ mob.health }}"
-            max: "{{ mob.max }}"
-            label: "{{ mob.health }} / {{ mob.max }}"
-            color: danger
-      - divider: Stats
-      - row:
-          - text: Speed
-            width: 50
-          - progress: "{{ mob.speed }}"
-            label: "{{ mob.speed }}%"
-            grow: 1
-      - row:
-          - text: Owner
-            width: 50
-            visible: "{{ mob.owner }}"
-          - text: "{{ mob.owner }}"
-            color: accent
+      - meter: "{{ mob.health / 2 }}"
+        max: "{{ mob.max / 2 }}"
+    else:
+      - progress: "{{ mob.health }}"
+        max: "{{ mob.max }}"
+        label: "{{ mob.health }} / {{ mob.max }}"
+        color: danger
+  - divider: Stats
+  - row:
+      - text: Speed
+        width: 50
+      - progress: "{{ mob.speed }}"
+        label: "{{ mob.speed }}%"
+        grow: 1
+  - row:
+      - text: Owner
+        width: 50
+      - text: "{{ mob.owner }}"
+        color: accent
+    visible: "{{ mob.owner }}"
 actions:
   - button: Close
