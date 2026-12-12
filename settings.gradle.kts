@@ -7,4 +7,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "trellis"
-include("core", "studio")
+include("core", "paper", "studio")

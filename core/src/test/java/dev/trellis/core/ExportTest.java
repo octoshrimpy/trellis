@@ -29,7 +29,9 @@ class ExportTest {
     @Test void nativeButtons() {
         var d = export("title: <red>T\nbody: [{button: B, command: 'a b'}]\nactions: [{button: Go, open: 'x:y', width: 80}, button: Close]").dialog();
         assertEquals("{\"text\":\"T\",\"color\":\"#ff5555\"}", Writer.json(d.get("title")));
-        assertEquals("[{\"label\":\"Go\",\"width\":80,\"action\":{\"type\":\"show_dialog\",\"dialog\":\"x:y\"}},{\"label\":\"Close\",\"width\":150}]", Writer.json(d.get("actions")));
+        assertEquals("[{\"label\":\"Go\",\"width\":80,\"action\":{\"type\":\"show_dialog\",\"dialog\":\"x:y\"}}]", Writer.json(d.get("actions")));
+        assertEquals("{\"label\":\"Close\",\"width\":150}", Writer.json(d.get("exit_action")));
+        assertEquals("minecraft:notice", export("body: [text: Hi]").dialog().get("type"));
         assertTrue(Writer.json(d.get("body")).contains("\"click_event\":{\"action\":\"run_command\",\"command\":\"a b\"}"));
         assertTrue(VanillaExport.datapack(Map.of("a:b/c", d)).containsKey("data/a/dialog/b/c.json"));
     }

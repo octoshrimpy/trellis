@@ -17,9 +17,12 @@ final class Builder {
     final List<Origin> origins = new ArrayList<>();
     private Node current;
 
-    record Origin(Node node, List<Object> actions) {}
+    /** @param id the button or card that was clicked, or null for a control's own click */
+    record Origin(Node node, List<Object> actions, String id) {}
     private Theme theme;
     private int boxes, contentHeight;
+
+    private static final List<String> LEAVING = List.of("close", "cancel", "back");
 
     Builder(Session s) { this.s = s; }
 
@@ -51,9 +54,11 @@ final class Builder {
 
         List<Frame.Footer> footer = new ArrayList<>();
         for (Node n : s.layout.actions) footer(n, env, footer);
+        boolean escape = !Boolean.FALSE.equals(env.value(p.get("escape")));
+        if (escape && footer.stream().noneMatch(b -> b.leaves() && b.action() >= 0))
+            footer(new Node("close", Map.of("id", "close"), List.of(), List.of(), "actions", 0), env, footer);
         missing(env);
-        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)),
-            !Boolean.FALSE.equals(env.value(p.get("escape"))), Boolean.TRUE.equals(env.value(p.get("pause"))), root, controls, problems.list());
+        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)), escape, Boolean.TRUE.equals(env.value(p.get("pause"))), root, controls, problems.list());
     }
 
     private void missing(Env env) {
@@ -208,7 +213,7 @@ final class Builder {
             default -> container(p, Box.Dir.COLUMN, Box.Align.STRETCH); // column, card, and a tab outside of tabs
         };
         shared(b, p);
-        if (n.type().equals("card") && !p.actions("click").isEmpty() && p.flag("enabled")) b.action = click(out -> s.run(p.actions("click"), env, p.id(), out), evaluated(p.actions("click"), env));
+        if (n.type().equals("card") && !p.actions("click").isEmpty() && p.flag("enabled")) b.action = click(out -> s.run(p.actions("click"), env, p.id(), out), evaluated(p.actions("click"), env), p.id());
         current = outer;
         into.add(b);
     }
@@ -497,11 +502,11 @@ final class Builder {
 
     // ---- controls ----
 
-    private int click(Session.Click c) { return click(c, null); }
+    private int click(Session.Click c) { return click(c, null, null); }
 
-    private int click(Session.Click c, List<Object> actions) {
+    private int click(Session.Click c, List<Object> actions, String id) {
         clicks.add(c);
-        origins.add(new Origin(current, actions));
+        origins.add(new Origin(current, actions, id));
         return clicks.size() - 1;
     }
 
@@ -547,7 +552,7 @@ final class Builder {
         Look look = look(on, p.n.type().equals("button") && p.flag("selected"));
         String id = p.id();
         Box b = face(look, null);
-        if (on) b.action = click(out -> s.run(actions, p.env, id, out), evaluated(actions, p.env));
+        if (on) b.action = click(out -> s.run(actions, p.env, id, out), evaluated(actions, p.env), id);
         if (p.has("align")) b.justify = align(p, "align");
         if (!p.n.children().isEmpty()) fill(b, p.n.children(), p.env);
         else {
@@ -958,7 +963,7 @@ final class Builder {
             Object open = m.get("open");
             Box t = line(m.isEmpty() ? Values.text(items.get(i)) : Values.text(m.get("label")), theme.color(open != null ? "accent" : i == items.size() - 1 ? "text" : "muted"));
             t.intrinsic = true;
-            if (open != null) t.action = click(out -> out.add(new Frame.Effect(Frame.Effect.Kind.OPEN, p.id(), Values.text(open), null)), List.of(Map.of("open", open)));
+            if (open != null) t.action = click(out -> out.add(new Frame.Effect(Frame.Effect.Kind.OPEN, p.id(), Values.text(open), null)), List.of(Map.of("open", open)), p.id());
             row.add(t);
         }
         return row;
@@ -976,7 +981,7 @@ final class Builder {
         if (!n.children().isEmpty()) p.problem("children", "Minecraft draws the buttons in 'actions' itself, so they can only have a label");
         Layout.Size w = Layout.Size.parse(p.get("width"));
         out.add(new Frame.Footer(id, on ? Values.text(t) : "<dark_gray>" + Markup.plain(Values.text(t)), tip, w != null && w.px() > 0 ? w.px() : 150,
-            on ? click(o -> s.run(actions, env, id, o), evaluated(actions, env)) : -1));
+            on ? click(o -> s.run(actions, env, id, o), evaluated(actions, env), id) : -1, actions.stream().allMatch(x -> LEAVING.contains(Values.map(x).keySet().iterator().next()))));
     }
 
     // ---- painting ----

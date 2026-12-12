@@ -74,6 +74,9 @@ public final class Session {
         return out;
     }
 
+    /** Id of the button or card behind a click of the last render, or null when it belongs to another control. */
+    public String clicked(int action) { return action >= 0 && action < origins.size() ? origins.get(action).id() : null; }
+
     /** Runs the actions of a layout event such as {@code open} or {@code submit}. */
     public List<Frame.Effect> event(String name) {
         List<Frame.Effect> out = new ArrayList<>();

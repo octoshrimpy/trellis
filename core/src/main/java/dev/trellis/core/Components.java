@@ -132,7 +132,8 @@ public final class Components {
             p("state", "any", null, "Starting values for `bind`."), p("data", "any", null, "Example data, used until the server gives its own."),
             p("components", "any", null, "Reusable components of this layout."),
             p("draft", "bool", null, "Whether changes wait for a submit. Without it: yes when the layout has a submit action."),
-            p("escape", "bool", true, "Whether Escape closes the dialog."), p("pause", "bool", false, "Whether the dialog pauses a singleplayer game."),
+            p("escape", "bool", true, "Whether Escape closes the dialog. If so and no bottom button leaves the dialog, a Close button is added, because only a button can tell the server about Escape."), p("pause", "bool", false, "Whether the dialog pauses a singleplayer game."),
+            p("permission", "key", null, "Permission a player needs to open the layout and to use it."),
             p("on", "any", null, "Actions per event: `open`, `close`, `submit`, `cancel` or `change`."),
         }) LAYOUT.put(x.name, x);
     }

@@ -46,13 +46,15 @@ public final class VanillaExport {
         Theme theme = Theme.VANILLA;
         Map<String, Object> d = new LinkedHashMap<>();
         List<Object> buttons = new ArrayList<>();
+        Frame.Footer exit = f.exit();
+        Map<String, Object> leave = null;
         for (Frame.Footer b : f.footer()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("label", NativeText.markup(b.label(), theme));
             if (b.tooltip() != null) m.put("tooltip", NativeText.markup(b.tooltip(), theme));
             m.put("width", (long) b.width());
-            if (b.action() >= 0 && events.get(b.action()) != null) m.put("action", native_(events.get(b.action())));
-            buttons.add(m);
+            if (b.action() >= 0 && events.get(b.action()) != null) m.put("action", asAction(events.get(b.action())));
+            if (b == exit) leave = m; else buttons.add(m);
         }
         d.put("type", buttons.isEmpty() ? "minecraft:notice" : "minecraft:multi_action");
         d.put("title", NativeText.markup(f.title(), theme));
@@ -64,8 +66,12 @@ public final class VanillaExport {
         body.put("contents", NativeText.component(f.encode(), events::get));
         body.put("width", (long) f.width() + NativeText.SLACK);
         d.put("body", List.of(body));
-        if (buttons.isEmpty()) d.put("action", Map.of("label", "Close"));
-        else { d.put("actions", buttons); d.put("columns", (long) f.footerColumns()); }
+        if (buttons.isEmpty()) { if (leave != null) d.put("action", leave); }
+        else {
+            d.put("actions", buttons);
+            d.put("columns", (long) f.footerColumns());
+            if (leave != null) d.put("exit_action", leave);
+        }
         return new Result(interactive ? Level.NATIVE : Level.STATIC, reasons, notes, d);
     }
 
@@ -92,7 +98,7 @@ public final class VanillaExport {
     private static void note(List<String> notes, String n) { if (!notes.contains(n)) notes.add(n); }
 
     /** A click event as the action of a native button: the same, but with "type" as its name. */
-    private static Map<String, Object> native_(Map<String, Object> event) {
+    private static Map<String, Object> asAction(Map<String, Object> event) {
         Map<String, Object> m = new LinkedHashMap<>();
         event.forEach((k, v) -> m.put(k.equals("action") ? "type" : k, v));
         return m;
