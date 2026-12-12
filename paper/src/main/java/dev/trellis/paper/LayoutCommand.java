@@ -32,7 +32,8 @@ final class LayoutCommand implements TabExecutor {
                 case "show" -> {
                     if (a.length != 3) { bad(to, "/" + label + " show <player> <layout>"); return true; }
                     List<Player> players = new ArrayList<>();
-                    for (var e : Bukkit.selectEntities(to, a[1])) if (e instanceof Player p) players.add(p);
+                    if (Bukkit.getPlayerExact(a[1]) != null) players.add(Bukkit.getPlayerExact(a[1]));
+                    else for (var e : Bukkit.selectEntities(to, a[1])) if (e instanceof Player p) players.add(p); // @a, @p …
                     if (players.isEmpty()) bad(to, "There is no player '" + a[1] + "'.");
                     LayoutDraft d = t.layout(a[2]);
                     for (Player p : players) if (d.open(p) == null) bad(to, p.getName() + " doesn't have the permission this layout asks for.");
@@ -58,7 +59,7 @@ final class LayoutCommand implements TabExecutor {
                         Library.Entry e = t.library.layouts.get(id);
                         if (e == null) { t.layout(id); say(to, id + " comes from a plugin."); continue; }
                         List<Problems.Problem> all = new ArrayList<>(e.problems());
-                        if (!e.broken()) all.addAll(new Session(e.layout(), t.host).render().problems()); // with its example data
+                        if (!e.broken()) all.addAll(new Session(e.layout(), t.host, id).render().problems()); // with its example data
                         for (Problems.Problem p : all) { n++; to.sendMessage(Component.text(e.origin() + ": " + p, p.error() ? NamedTextColor.RED : NamedTextColor.YELLOW)); }
                     }
                     if (a.length == 1) for (String p : t.library.problems) { n++; bad(to, p); }
@@ -66,9 +67,9 @@ final class LayoutCommand implements TabExecutor {
                 }
                 case "inspect" -> {
                     LayoutDraft d = t.layout(need(a, label));
-                    Session s = new Session(d.layout(), t.host);
+                    Session s = new Session(d.layout(), t.host, d.id());
                     Frame f = s.render();
-                    VanillaExport.Result r = VanillaExport.export(d.layout(), t.host);
+                    VanillaExport.Result r = VanillaExport.export(d.layout(), t.host, d.id());
                     Library.Entry e = t.library.layouts.get(d.id());
                     say(to, d.id() + " (" + (e == null ? "from a plugin" : e.origin()) + ")");
                     to.sendMessage("  Title: " + Markup.plain(f.title()));
@@ -81,7 +82,7 @@ final class LayoutCommand implements TabExecutor {
                 }
                 case "export" -> {
                     LayoutDraft d = t.layout(need(a, label));
-                    VanillaExport.Result r = VanillaExport.export(d.layout(), t.host);
+                    VanillaExport.Result r = VanillaExport.export(d.layout(), t.host, d.id());
                     if (r.dialog() == null) { bad(to, d.id() + " needs the plugin, because"); r.reasons().forEach(x -> bad(to, "  " + x)); return true; }
                     Path dir = plugin.getDataPath().resolve("exports");
                     Files.createDirectories(dir);

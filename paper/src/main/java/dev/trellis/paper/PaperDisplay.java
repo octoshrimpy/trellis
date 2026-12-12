@@ -76,6 +76,9 @@ final class PaperDisplay implements Display {
     @Override
     public void close(Player player) { player.closeDialog(); }
 
+    @Override
+    public Object tooltip(org.bukkit.inventory.ItemStack item) { return item.asHoverEvent(); }
+
     private static void send(Player p, Component title, boolean escape, List<DialogBody> body, List<DialogInput> inputs, DialogType type) {
         // "none": the server sends the next dialog or closes it, so the player never drops back into the game in between
         p.showDialog(Dialog.create(b -> b.empty()

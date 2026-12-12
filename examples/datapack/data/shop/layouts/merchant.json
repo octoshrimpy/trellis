@@ -1,0 +1,20 @@
+{
+  "title": "{{ merchant.name }}",
+  "width": 340,
+  "data": {
+    "merchant": {"name": "Merchant"},
+    "balance": 12,
+    "items": [{"id": "lantern", "name": "Lantern", "price": 5}]
+  },
+  "state": {"quantity": 1},
+  "body": [
+    {"row": [
+      {"text": "Balance: {{ balance }} emeralds", "grow": 1},
+      {"stepper": "Quantity", "bind": "quantity", "range": [1, 16], "width": 130}
+    ]},
+    {"list": "items", "as": "item", "rows": 4, "empty": "Nothing for sale.", "children": [
+      {"use": "ware", "item": "{{ item }}", "quantity": "{{ quantity }}", "balance": "{{ balance }}"}
+    ]}
+  ],
+  "actions": [{"button": "Close"}]
+}

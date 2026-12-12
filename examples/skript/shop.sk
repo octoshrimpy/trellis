@@ -1,0 +1,27 @@
+# The layout comes from the datapack next to this folder; the data and what a purchase does come from here.
+
+command /uishop:
+    trigger:
+        load layout "shop:merchant" into {_ui}
+        set layout data "merchant.name" of {_ui} to "Blacksmith"
+        set layout data "balance" of {_ui} to {emeralds::%player's uuid%} ? 0
+        set {_items::1::id} to "oak_sapling"
+        set {_items::1::name} to "Oak sapling"
+        set {_items::1::price} to 2
+        set {_items::2::id} to "lantern"
+        set {_items::2::name} to "Lantern"
+        set {_items::2::price} to 5
+        set layout data "items" of {_ui} to {_items::*}
+        show layout {_ui} to player
+
+on layout action "purchase" in "shop:merchant":
+    set {_item} to layout argument "item"
+    set {_amount} to layout argument "quantity"
+    # never trust what the dialog showed: look the price up again
+    set {_price} to 2 if {_item} is "oak_sapling", else 5
+    if {emeralds::%player's uuid%} < {_price} * {_amount}:
+        send "You can't afford that." to player
+        stop
+    remove {_price} * {_amount} from {emeralds::%player's uuid%}
+    send "Bought %{_amount}% %{_item}%." to player
+    set layout data "balance" of player to {emeralds::%player's uuid%}

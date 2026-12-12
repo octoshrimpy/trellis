@@ -24,7 +24,7 @@ final class Env implements Expr.Scope {
     String key = "";
     List<String> missing = new ArrayList<>();
 
-    Env(Session s) { session = s; parent = null; locals = Map.of(); templates = s.layout.components; }
+    Env(Session s) { session = s; parent = null; locals = Map.of(); templates = s.layout.components; namespace = s.namespace; }
 
     private Env(Env p, Map<String, Object> locals) {
         session = p.session; parent = p; this.locals = locals;

@@ -17,6 +17,8 @@ public final class Session {
 
     public final Layout layout;
     public final Host host;
+    /** Where reusable components without a namespace are looked up after the layout's own; "" for nowhere. */
+    final String namespace;
     public final Map<String, Object> data = new LinkedHashMap<>();
     /** Values that are set for good, and changes that still wait for a submit. */
     private final Map<String, Object> values = new LinkedHashMap<>(), draft = new LinkedHashMap<>();
@@ -33,7 +35,11 @@ public final class Session {
     /** What a click does: changes this session and adds what is left to do to {@code out}. */
     interface Click { void run(List<Frame.Effect> out); }
 
-    public Session(Layout layout, Host host) {
+    public Session(Layout layout, Host host) { this(layout, host, ""); }
+
+    /** @param id the layout's id; components of the same namespace can be used by their name alone */
+    public Session(Layout layout, Host host, String id) {
+        namespace = id.indexOf(':') < 0 ? "" : id.substring(0, id.indexOf(':'));
         this.layout = layout;
         this.host = host;
         data.putAll(Values.map(layout.props.get("data")));

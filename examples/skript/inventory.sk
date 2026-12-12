@@ -1,0 +1,16 @@
+# Loops, conditions and variables work inside a layout.
+
+command /uiinventory:
+    trigger:
+        create layout dialog "Inventory":
+            set {_n} to 0
+            grid with 4 columns:
+                loop all items in player's inventory:
+                    add 1 to {_n}
+                    card:
+                        item loop-item
+                        text "%item amount of loop-item%" with id "amount-%{_n}%"
+            if {_n} is 0:
+                text "You carry nothing.":
+                    style "muted"
+        show last created layout to player

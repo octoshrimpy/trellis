@@ -1,0 +1,38 @@
+# A settings menu made in Skript, with its values kept per player.
+
+command /uisettings:
+    trigger:
+        create layout dialog "Settings" with id "settings":
+            width 320
+            text "Configure your experience"
+            grid with 2 columns:
+                toggle "Particles":
+                    bind to "particles"
+                    default true
+                select "Difficulty":
+                    bind to "difficulty"
+                    options "Easy", "Normal" and "Hard"
+                    default "Normal"
+                slider "Render distance":
+                    bind to "distance"
+                    range from 2 to 16
+                    default 8
+                input "Nickname":
+                    bind to "nickname"
+                    max length 16
+            actions:
+                button "Save":
+                    click to submit
+                button "Cancel":
+                    click to cancel
+        loop {settings::%player's uuid%::*}:
+            set layout value loop-index of last created layout to loop-value
+        show last created layout to player
+
+on layout submit in "settings":
+    set {settings::%player's uuid%::particles} to layout value "particles"
+    set {settings::%player's uuid%::difficulty} to layout value "difficulty"
+    set {settings::%player's uuid%::distance} to layout value "distance"
+    set {settings::%player's uuid%::nickname} to layout value "nickname"
+    close layout of player
+    send "Saved." to player

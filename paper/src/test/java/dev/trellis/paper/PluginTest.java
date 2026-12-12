@@ -14,16 +14,25 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 class PluginTest {
     static final RuntimeTest.Screen SCREEN = new RuntimeTest.Screen();
 
-    public static class Plugin extends TrellisPlugin { @Override Display display(Settings s) { return SCREEN; } }
+    public static class Plugin extends TrellisPlugin { 
+        @Override Display display(Settings s) { return SCREEN; }
+        @Override List<DataFiles.Pack> datapacks() { return List.of(DataFiles.read("example", Path.of(System.getProperty("trellis.root"), "examples/datapack"))); }
+        /** MockBukkit's players have no address to download a pack from. */
+        @Override public org.bukkit.configuration.file.FileConfiguration getConfig() { var c = super.getConfig(); c.set("pack.delivery", "manual"); return c; }
+    }
 
     ServerMock server;
     TrellisPlugin plugin;
     PlayerMock op;
 
+    static org.bukkit.plugin.PluginDescriptionFile description() throws Exception {
+        return new org.bukkit.plugin.PluginDescriptionFile(new java.io.StringReader(Files.readString(Path.of("src/main/resources/plugin.yml"))
+            .replace("${version}", "1").replace("dev.trellis.paper.TrellisPlugin", Plugin.class.getName())));
+    }
+
     @BeforeEach void up() throws Exception {
         server = MockBukkit.mock();
-        var y = new org.bukkit.plugin.PluginDescriptionFile(new java.io.StringReader(Files.readString(Path.of("src/main/resources/plugin.yml")).replace("${version}", "1").replace("dev.trellis.paper.TrellisPlugin", Plugin.class.getName())));
-        plugin = MockBukkit.loadWith(Plugin.class, y);
+        plugin = MockBukkit.loadWith(Plugin.class, description());
         op = server.addPlayer("Rod");
         op.setOp(true);
     }
@@ -41,10 +50,11 @@ class PluginTest {
     @Test void installAndOpenTheFirstLayout() throws Exception {
         assertTrue(Files.exists(plugin.getDataPath().resolve("trellis-pack.zip")));
         assertTrue(run("layout list").contains("trellis:hello"));
+        assertTrue(run("layout list").contains("shop:merchant  example"));
+        assertEquals("No mistakes found.\n", run("layout validate"));
         assertEquals("trellis:hello has no mistakes.\n", run("layout validate trellis:hello"));
         assertEquals("", run("layout show Rod trellis:hello"));
         assertEquals("trellis:hello", Trellis.get().view(op).id());
-        assertTrue(SCREEN.plain, "the pack isn't loaded yet");
         assertTrue(run("layout show Rod trellis:helo").contains("did you mean 'trellis:hello'"));
         assertTrue(run("layout inspect trellis:hello").contains("'toggle' remembers what the player chose"));
 

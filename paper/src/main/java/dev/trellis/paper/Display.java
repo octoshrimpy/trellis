@@ -12,4 +12,7 @@ interface Display {
     void edit(Player player, Frame.Edit edit, String title, java.util.function.Function<Object, String> keys);
 
     void close(Player player);
+
+    /** An item's real tooltip, in the form that {@link #show} understands. */
+    Object tooltip(org.bukkit.inventory.ItemStack item);
 }

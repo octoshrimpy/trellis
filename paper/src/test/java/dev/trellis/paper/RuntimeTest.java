@@ -24,6 +24,7 @@ class RuntimeTest {
         public void show(Player p, Frame f, Function<Object, String> k, boolean plain) { frame = f; keys = k; edit = null; closed = false; this.plain = plain; shown++; }
         public void edit(Player p, Frame.Edit e, String t, Function<Object, String> k) { edit = e; keys = k; }
         public void close(Player p) { closed = true; }
+        public Object tooltip(ItemStack i) { return i.getType().name(); }
     }
 
     ServerMock server;
@@ -238,11 +239,7 @@ class RuntimeTest {
         t.registerData("broken", p -> { throw new IllegalStateException("no"); });
         t.registerIcons(o -> o instanceof UUID ? "apple" : null);
         t.icons = Icons.parse("apple|item/apple,16,16,1,ffffff,17\nstick|item/stick,16,16,1,ffffff,17\na:ruby|a:item/ruby,16,16,1,ffffff,17");
-        ItemStack stick = new ItemStack(Material.STICK, 3) { // MockBukkit has no item tooltips
-            @Override public net.kyori.adventure.text.event.HoverEvent<net.kyori.adventure.text.event.HoverEvent.ShowItem> asHoverEvent(java.util.function.UnaryOperator<net.kyori.adventure.text.event.HoverEvent.ShowItem> op) {
-                return net.kyori.adventure.text.event.HoverEvent.showItem(Key.key("stick"), 3);
-            }
-        };
+        ItemStack stick = new ItemStack(Material.STICK, 3);
         layout("a:d", "body: [text: '{{ player.name }} {{ online }}', item: '{{ it }}', icon: '{{ who }}', icon: '{{ mat }}']").data("it", stick).data("who", UUID.randomUUID()).data("mat", Material.APPLE).open(player);
         List<Prim> p = screen.frame.prims();
         assertEquals("Rod 1", ((Prim.Text) p.get(0)).span().text());
@@ -259,6 +256,24 @@ class RuntimeTest {
         assertEquals("Buy", v.buttons().get(0).label());
         assertTrue(click(v.buttons().get(1).action()));
         assertEquals(true, t.view(player).value("on"));
+    }
+
+    /** The text sent by the plugin is the same as the one the exporter writes. */
+    @Test void paperTextMatchesTheExport() throws Exception {
+        Session s = new Session(Layout.parse(Files.readString(Path.of(System.getProperty("trellis.root"), "examples/settings.yml")), new Problems("")), t.host);
+        Encoder.Encoded e = s.render().encode();
+        var gson = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson();
+        var ours = PaperDisplay.text(e, a -> "trellis:t/1/" + a);
+        var exported = gson.deserialize(Writer.json(NativeText.component(e, a -> new LinkedHashMap<>(Map.of("action", "custom", "id", "trellis:t/1/" + a)))));
+        assertEquals(flat(exported), flat(ours));
+        assertTrue(flat(ours).size() > 50);
+    }
+
+    static List<String> flat(net.kyori.adventure.text.Component c) {
+        List<String> out = new ArrayList<>();
+        for (var x : c.children()) if (x instanceof net.kyori.adventure.text.TextComponent t) out.add(t.content() + "|" + t.font() + "|" + t.color() + "|" + (t.shadowColor() == null ? "" : t.shadowColor().value()) + "|" + t.decorations().entrySet().stream().filter(d -> d.getValue() == net.kyori.adventure.text.format.TextDecoration.State.TRUE).toList()
+            + "|" + (t.clickEvent() == null ? "" : t.clickEvent().payload() instanceof net.kyori.adventure.text.event.ClickEvent.Payload.Custom p ? p.key() : "?") + "|" + (t.hoverEvent() == null ? "" : "hover"));
+        return out;
     }
 
     @Test void nbt() {

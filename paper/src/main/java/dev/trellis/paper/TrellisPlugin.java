@@ -59,6 +59,9 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
     /** Where layouts are shown; tests put something else here. */
     Display display(Settings settings) { return new PaperDisplay(settings.noPack); }
 
+    /** The active datapacks; tests put something else here. */
+    List<DataFiles.Pack> datapacks() { return DataFiles.datapacks(getServer()); }
+
     @Override
     public void onDisable() {
         if (trellis != null) trellis.closeAll();
@@ -68,7 +71,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
 
     /** Reads every file again and rebuilds the pack when pictures changed. */
     Library reload() {
-        List<DataFiles.Pack> found = new ArrayList<>(DataFiles.datapacks(getServer()));
+        List<DataFiles.Pack> found = new ArrayList<>(datapacks());
         found.add(DataFiles.own(getDataPath()));
         Library l = Library.read(found);
         trellis.use(l);

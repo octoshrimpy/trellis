@@ -1,0 +1,16 @@
+{
+  "params": ["item", "quantity", "balance"],
+  "body": [
+    {"card": [
+      {"row": [
+        {"item": "{{ item.id }}", "slot": true},
+        {"column": [
+          {"text": "{{ item.name }}"},
+          {"text": "{{ item.price * quantity }} emeralds", "color": "{{ balance >= item.price * quantity ? 'success' : 'danger' }}"}
+        ], "grow": 1, "gap": 0},
+        {"button": "Buy", "enabled": "{{ balance >= item.price * quantity }}", "emit": "purchase",
+         "args": {"item": "{{ item.id }}", "quantity": "{{ quantity }}"}}
+      ]}
+    ]}
+  ]
+}

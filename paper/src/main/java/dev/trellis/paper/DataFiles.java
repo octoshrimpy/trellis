@@ -11,7 +11,6 @@ import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.bukkit.Server;
-import org.bukkit.World;
 
 /**
  * Finds layout files. Minecraft ignores datapack folders it doesn't know, and Paper offers no way to read
@@ -29,14 +28,8 @@ final class DataFiles {
 
     /** The active datapacks with their layout files, lowest priority first. */
     static List<Pack> datapacks(Server server) {
-        Path folder = null;
-        try { folder = server.getLevelDirectory().resolve("datapacks"); }
-        catch (RuntimeException | LinkageError e) {
-            List<World> worlds = server.getWorlds();
-            if (!worlds.isEmpty()) folder = worlds.get(0).getWorldFolder().toPath().resolve("datapacks");
-        }
+        Path folder = server.getLevelDirectory().resolve("datapacks");
         List<Pack> out = new ArrayList<>();
-        if (folder == null) return out;
         for (var p : server.getDatapackManager().getEnabledPacks())
             if (p.getName().startsWith("file/")) out.add(read(p.getName().substring(5), folder.resolve(p.getName().substring(5))));
         return out;

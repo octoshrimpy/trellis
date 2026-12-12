@@ -20,8 +20,10 @@ public final class VanillaExport {
 
     private VanillaExport() {}
 
-    public static Result export(Layout layout, Host host) {
-        Session s = new Session(layout, host);
+    public static Result export(Layout layout, Host host) { return export(layout, host, ""); }
+
+    public static Result export(Layout layout, Host host, String id) {
+        Session s = new Session(layout, host, id);
         Frame f = s.render();
         List<String> reasons = new ArrayList<>(), notes = new ArrayList<>();
         for (Problems.Problem p : f.problems()) if (p.error()) reasons.add(p.toString());

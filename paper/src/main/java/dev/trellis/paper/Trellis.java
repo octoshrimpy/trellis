@@ -114,7 +114,7 @@ public final class Trellis {
         LayoutDraft own = new LayoutDraft(this, draft.id, draft.layout);
         own.data.putAll(draft.data);
         own.handlers.addAll(draft.handlers);
-        Session s = new Session(draft.layout, host);
+        Session s = new Session(draft.layout, host, draft.id);
         s.data.putAll(draft.data);
         draft.values.forEach(s::set);
         LayoutView.Page page = new LayoutView.Page(own, s);
@@ -357,6 +357,6 @@ public final class Trellis {
         }
 
         @Override public int itemCount(Object v) { return v instanceof ItemStack i ? i.getAmount() : 1; }
-        @Override public Object itemTooltip(Object v) { return v instanceof ItemStack i && !i.isEmpty() ? i.asHoverEvent() : null; }
+        @Override public Object itemTooltip(Object v) { return v instanceof ItemStack i && !i.isEmpty() ? display.tooltip(i) : null; }
     };
 }
