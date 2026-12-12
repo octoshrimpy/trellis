@@ -29,3 +29,10 @@ tasks.test {
     systemProperty("trellis.root", rootProject.projectDir.path)
     systemProperty("trellis.update", providers.gradleProperty("updateFixtures").isPresent.toString())
 }
+
+// gradle :core:reference: refreshes schema/layout.schema.json and docs/components.md
+tasks.register<JavaExec>("reference") {
+    classpath = tools.runtimeClasspath
+    mainClass = "dev.trellis.tools.Reference"
+    args(rootProject.projectDir)
+}

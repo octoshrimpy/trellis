@@ -25,6 +25,7 @@ public final class Session {
     final Map<String, Object> ui = new LinkedHashMap<>();
     private final boolean drafts;
     private List<Click> clicks = List.of();
+    List<Builder.Origin> origins = List.of();
     private Frame frame;
     private Frame.Edit editing;
     private int revision;
@@ -55,6 +56,7 @@ public final class Session {
         Builder b = new Builder(this);
         frame = b.build();
         clicks = b.clicks;
+        origins = b.origins;
         return frame;
     }
 

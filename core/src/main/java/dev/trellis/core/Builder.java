@@ -13,6 +13,11 @@ final class Builder {
     private final List<Frame.Control> controls = new ArrayList<>();
     private final List<Runnable> popups = new ArrayList<>();
     final List<Session.Click> clicks = new ArrayList<>();
+    /** Where every click comes from, and its actions when it only runs actions: the exporter needs to know. */
+    final List<Origin> origins = new ArrayList<>();
+    private Node current;
+
+    record Origin(Node node, List<Object> actions) {}
     private Theme theme;
     private int boxes, contentHeight;
 
@@ -165,6 +170,8 @@ final class Builder {
             case "use" -> { use(into, p); return; }
             default -> {}
         }
+        Node outer = current;
+        current = n;
         Box b = switch (n.type()) {
             case "text", "heading", "paragraph" -> text(p, p.text("text"));
             case "icon" -> icon(p, p.get("icon"));
@@ -201,7 +208,8 @@ final class Builder {
             default -> container(p, Box.Dir.COLUMN, Box.Align.STRETCH); // column, card, and a tab outside of tabs
         };
         shared(b, p);
-        if (n.type().equals("card") && !p.actions("click").isEmpty() && p.flag("enabled")) b.action = click(out -> s.run(p.actions("click"), env, p.id(), out));
+        if (n.type().equals("card") && !p.actions("click").isEmpty() && p.flag("enabled")) b.action = click(out -> s.run(p.actions("click"), env, p.id(), out), evaluated(p.actions("click"), env));
+        current = outer;
         into.add(b);
     }
 
@@ -489,7 +497,17 @@ final class Builder {
 
     // ---- controls ----
 
-    private int click(Session.Click c) { clicks.add(c); return clicks.size() - 1; }
+    private int click(Session.Click c) { return click(c, null); }
+
+    private int click(Session.Click c, List<Object> actions) {
+        clicks.add(c);
+        origins.add(new Origin(current, actions));
+        return clicks.size() - 1;
+    }
+
+    private static List<Object> evaluated(List<Object> actions, Env env) {
+        try { return Values.list(env.deep(actions)); } catch (Expr.ExprException e) { return actions; }
+    }
 
     private void frame(int x, int y, int w, int h, int fill, int border) {
         prims.add(new Prim.Rect(x, y, w, h, border));
@@ -528,7 +546,8 @@ final class Builder {
         boolean on = p.flag("enabled");
         Look look = look(on, p.n.type().equals("button") && p.flag("selected"));
         String id = p.id();
-        Box b = face(look, out -> s.run(actions, p.env, id, out));
+        Box b = face(look, null);
+        if (on) b.action = click(out -> s.run(actions, p.env, id, out), evaluated(actions, p.env));
         if (p.has("align")) b.justify = align(p, "align");
         if (!p.n.children().isEmpty()) fill(b, p.n.children(), p.env);
         else {
@@ -651,6 +670,7 @@ final class Builder {
             else { s.ui.put(uiKey, v.id); s.ui.put(pageKey, Math.max(0, at) / rows); }
         });
         if (open) popups.add(() -> {
+            current = p.n;
             int pages = (options.size() + rows - 1) / rows, page = Math.min(pages - 1, s.ui.get(pageKey) instanceof Integer i ? i : 0);
             int shown = Math.min(rows, options.size()), rh = 14, ph = shown * rh + 2 + (pages > 1 ? rh : 0);
             // below when it fits, else above when it fits there, else below and the layout gets longer
@@ -793,6 +813,7 @@ final class Builder {
             if (r.v.on && at > 0) prims.add(new Prim.Rect(b.x + 1, b.y + 5, at + 3, 4, theme.color("fill")));
             face(b.x + at, b.y, 8, 14, look(r.v.on, false));
             if (!r.v.on || r.max <= r.min) return;
+            current = p.n;
             // one click area per step, or as many as fit at the smallest size that can be clicked
             int n = (int) Math.min(Math.max(2, b.w / 8), Math.floor((r.max - r.min) / r.step + 1e-9) + 1);
             for (int i = 0; i < n; i++) {
@@ -937,7 +958,7 @@ final class Builder {
             Object open = m.get("open");
             Box t = line(m.isEmpty() ? Values.text(items.get(i)) : Values.text(m.get("label")), theme.color(open != null ? "accent" : i == items.size() - 1 ? "text" : "muted"));
             t.intrinsic = true;
-            if (open != null) t.action = click(out -> out.add(new Frame.Effect(Frame.Effect.Kind.OPEN, p.id(), Values.text(open), null)));
+            if (open != null) t.action = click(out -> out.add(new Frame.Effect(Frame.Effect.Kind.OPEN, p.id(), Values.text(open), null)), List.of(Map.of("open", open)));
             row.add(t);
         }
         return row;
@@ -949,12 +970,13 @@ final class Builder {
         if (!p.flag("visible")) return;
         List<Object> a = n.type().equals("button") ? p.actions("click") : List.of(Map.of(n.type(), true));
         List<Object> actions = a.isEmpty() ? List.of(Map.of("close", true)) : a;
+        current = n;
         boolean on = p.flag("enabled");
         String id = p.id(), t = p.text("label"), tip = p.text("tooltip");
         if (!n.children().isEmpty()) p.problem("children", "Minecraft draws the buttons in 'actions' itself, so they can only have a label");
         Layout.Size w = Layout.Size.parse(p.get("width"));
         out.add(new Frame.Footer(id, on ? Values.text(t) : "<dark_gray>" + Markup.plain(Values.text(t)), tip, w != null && w.px() > 0 ? w.px() : 150,
-            on ? click(o -> s.run(actions, env, id, o)) : -1));
+            on ? click(o -> s.run(actions, env, id, o), evaluated(actions, env)) : -1));
     }
 
     // ---- painting ----

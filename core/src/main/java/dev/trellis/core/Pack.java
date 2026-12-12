@@ -15,6 +15,8 @@ public final class Pack {
 
     /** Resource pack format of Minecraft 26.3. */
     public static final int FORMAT = 97;
+    /** Data pack format of Minecraft 26.3. */
+    public static final int DATA_FORMAT = 121;
 
     /** @param meta whether to add pack.mcmeta (not wanted when another pack takes these files in) */
     public static Map<String, byte[]> build(Icons icons, Map<String, byte[]> customTextures, boolean meta) {

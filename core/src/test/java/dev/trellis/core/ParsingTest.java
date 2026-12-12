@@ -14,6 +14,11 @@ class ParsingTest {
         assertEquals(j, y);
     }
 
+    @Test void pairsInFlowLists() {
+        assertEquals(yaml("a: [{b: c}, {d: }, e]"), yaml("a: [b: c, d: , e]"));
+        assertEquals(yaml("a: [{b: [1]}]"), yaml("a: ['b': [1]]"));
+    }
+
     @Test void keepsTypesAndLines() {
         SMap m = (SMap) yaml("a: 1\nb: '1'\n\nc: yes\nd: 1.0\ne: \"\\u0041\"\nf: 10:30\ng: a # comment\nh: a#b");
         assertEquals(List.of(1L, "1", "yes", 1.0, "A", "10:30", "a", "a#b"), new ArrayList<>(m.values()));

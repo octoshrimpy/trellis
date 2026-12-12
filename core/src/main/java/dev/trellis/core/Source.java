@@ -2,6 +2,7 @@ package dev.trellis.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Reads layout files. One reader covers JSON and the part of YAML that layouts need: block and flow
@@ -275,7 +276,18 @@ public final class Source {
             for (skip(); ; skip()) {
                 if (p >= all.length()) throw flowError("missing ']'");
                 if (all.charAt(p) == ']') { p++; return l; }
-                l.add(flow(depth + 1));
+                int line = lineAt(p);
+                Object v = flow(depth + 1);
+                skip();
+                if (p < all.length() && all.charAt(p) == ':' && !(v instanceof Map) && !(v instanceof List)) { // [name: value]
+                    p++;
+                    skip();
+                    boolean none = p < all.length() && (all.charAt(p) == ',' || all.charAt(p) == ']');
+                    SMap one = new SMap(line);
+                    one.put(Values.text(v), none ? null : flow(depth + 1), line);
+                    v = one;
+                }
+                l.add(v);
                 comma(']');
             }
         }
