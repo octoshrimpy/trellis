@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trellis Studio</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <select id="file" aria-label="File"></select>
+  <button id="fileNew" title="New layout, component or theme">New</button>
+  <button id="fileRename">Rename</button>
+  <button id="fileDelete">Delete</button>
+  <span class="gap"></span>
+  <button id="undo" title="Ctrl+Z">Undo</button>
+  <button id="redo" title="Ctrl+Shift+Z">Redo</button>
+  <span class="grow"></span>
+  <span id="level"></span>
+  <button id="sourceToggle" aria-pressed="false">Source</button>
+  <button id="import">Import</button>
+  <button id="export">Export</button>
+  <button id="save" title="Ctrl+S">Save project</button>
+  <button id="look" title="Light or dark">◐</button>
+</header>
+<main>
+  <aside id="left">
+    <div class="bar">
+      <button id="add">Add</button>
+      <button id="dup" title="Ctrl+D">Copy</button>
+      <button id="del" title="Delete">Remove</button>
+      <button id="up" title="Alt+↑">↑</button><button id="down" title="Alt+↓">↓</button>
+      <button id="in" title="Into the component above (Alt+→)">→</button><button id="out" title="Out of its container (Alt+←)">←</button>
+      <select id="wrap" title="Put the selected component into a container"><option value="">Wrap in…</option></select>
+    </div>
+    <div id="tree" role="tree" tabindex="0"></div>
+  </aside>
+  <section id="middle">
+    <div class="bar">
+      <span class="seg" role="group" aria-label="Mouse"><button id="modeSelect" aria-pressed="true">Select</button><button id="modeTry" aria-pressed="false">Try</button></span>
+      <select id="screen" title="Size of the game's window, in GUI pixels"></select>
+      <select id="zoom" title="Zoom"><option value="0">Fit</option><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+      <label><input type="checkbox" id="showBounds"> Bounds</label>
+      <label><input type="checkbox" id="showHits"> Click areas</label>
+      <span class="grow"></span>
+      <span id="where"></span>
+      <button id="reset">Restart</button>
+    </div>
+    <div id="stage"><canvas id="view" tabindex="0" aria-label="Preview"></canvas></div>
+    <div id="notes"></div>
+    <div id="source" hidden>
+      <div class="bar"><span class="seg"><button id="asYaml" aria-pressed="true">YAML</button><button id="asJson" aria-pressed="false">JSON</button></span><span id="sourceState"></span><button id="discard" hidden>Discard</button></div>
+      <textarea id="text" spellcheck="false" aria-label="Source"></textarea>
+    </div>
+  </section>
+  <aside id="right"><div id="props"></div></aside>
+</main>
+<dialog id="modal"></dialog>
+<input type="file" id="pick" multiple hidden accept=".json,.yml,.yaml,.zip,.jar,.png">
+<datalist id="icons"></datalist><datalist id="colors"></datalist><datalist id="styles"></datalist>
+<script type="text/plain" id="icon-table">/*ICONS*/</script>
+<script type="text/plain" id="examples">/*EXAMPLES*/</script>
+<script type="module">/*CODE*/</script>
+</body>
+</html>
