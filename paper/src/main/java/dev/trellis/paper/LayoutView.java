@@ -15,6 +15,7 @@ public final class LayoutView {
 
     static final int MAX_HISTORY = 20;
     final Trellis trellis;
+    final Display display;
     final Player player;
     /** Part of every click's key, so that clicks of other or older dialogs never match. */
     final String token;
@@ -25,7 +26,7 @@ public final class LayoutView {
     boolean used;
     long lastUse = System.currentTimeMillis();
 
-    LayoutView(Trellis trellis, Player player, String token, Page page) { this.trellis = trellis; this.player = player; this.token = token; this.page = page; }
+    LayoutView(Trellis trellis, Display display, Player player, String token, Page page) { this.trellis = trellis; this.display = display; this.player = player; this.token = token; this.page = page; }
 
     private long second;
     private int clicks;

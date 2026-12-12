@@ -28,7 +28,8 @@ public final class Trellis {
 
     private final Logger log;
     final Settings settings;
-    private final Display display;
+    /** Where layouts are shown when nothing else is asked for. */
+    final Display display;
     private final Map<UUID, LayoutView> views = new HashMap<>();
     private final Map<String, Layout> addedLayouts = new HashMap<>();
     private final Map<String, Layout.Template> addedComponents = new HashMap<>();
@@ -108,7 +109,10 @@ public final class Trellis {
     /** The layout a player has open, or null. */
     public LayoutView view(Player player) { return views.get(player.getUniqueId()); }
 
-    LayoutView open(Player player, LayoutDraft draft, boolean onTop) {
+    LayoutView open(Player player, LayoutDraft draft, boolean onTop) { return open(player, draft, onTop, null); }
+
+    /** @param on where to show it, or null: where the layout is whose click opens this one, else as a dialog */
+    LayoutView open(Player player, LayoutDraft draft, boolean onTop, Display on) {
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("layouts can only be opened on the server thread");
         if (!player.isOnline() || !allowed(player, draft.layout)) return null;
         LayoutDraft own = new LayoutDraft(this, draft.id, draft.layout);
@@ -125,8 +129,10 @@ public final class Trellis {
             if (v.history.size() > LayoutView.MAX_HISTORY) v.history.removeLast();
             v.page = page;
         } else {
+            Display to = on != null ? on : old != null && old.busy ? old.display : display;
             if (old != null) end(old, LayoutEvent.Close.Reason.REPLACED);
-            v = new LayoutView(this, player, Long.toString(random.nextLong() & Long.MAX_VALUE, 36), page);
+            if (old != null && old.display != to) old.display.close(player);
+            v = new LayoutView(this, to, player, Long.toString(random.nextLong() & Long.MAX_VALUE, 36), page);
             views.put(player.getUniqueId(), v);
         }
         boolean nested = v.busy;
@@ -155,7 +161,7 @@ public final class Trellis {
     /** Closes the dialog on the client too. */
     void close(LayoutView v, LayoutEvent.Close.Reason why) {
         if (!v.open) return;
-        display.close(v.player);
+        v.display.close(v.player);
         end(v, why);
     }
 
@@ -180,7 +186,7 @@ public final class Trellis {
             Values.map(v.layout().props.get("sources")).forEach((name, what) -> { if (!v.page.draft.data.containsKey(name)) provide(v, name, () -> Sources.read(v.player, Values.text(what))); });
             Frame f = s.render();
             report(v.id(), f.problems());
-            display.show(v.player, f, key(v), !hasPack.test(v.player));
+            v.display.show(v.player, f, key(v), !hasPack.test(v.player));
             v.used = false;
             v.redraw = false;
         } catch (RuntimeException e) {
@@ -257,7 +263,7 @@ public final class Trellis {
         Frame.Edit ask = v.page.session.editing();
         if (ask != null && v.page == page) {
             v.used = false;
-            display.edit(player, ask, s.frame().title(), key(v));
+            v.display.edit(player, ask, s.frame().title(), key(v));
         } else if (v.redraw) draw(v);
         return true;
     }

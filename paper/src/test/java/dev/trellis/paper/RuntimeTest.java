@@ -88,6 +88,24 @@ class RuntimeTest {
 
     static String id(LayoutView v) { return v.id(); }
 
+    /** A layout in the world: what its clicks open stays there, anything else goes back to a dialog. */
+    @Test void clicksStayOnTheirScreen() {
+        Screen world = new Screen();
+        layout("a:next", "body: [{button: Two, emit: two}]");
+        LayoutDraft first = layout("a:shop", SHOP).on(LayoutEvent.Action.class, e -> t.layout("a:next").open(e.getPlayer()));
+        LayoutView v = t.open(player, first, false, world);
+        assertEquals(1, world.shown);
+        assertTrue(click(world.keys.apply(0), null));
+        assertFalse(v.isOpen());
+        assertEquals("a:next", t.view(player).id());
+        assertEquals(2, world.shown);
+        assertFalse(world.closed);
+        assertEquals(0, screen.shown);
+        t.layout("a:next").open(player);
+        assertTrue(world.closed);
+        assertEquals(1, screen.shown);
+    }
+
     @Test void doubleClickIsOneEvenBeforeTheRedraw() {
         List<Object> got = new ArrayList<>();
         layout("a:shop", SHOP).on(LayoutEvent.Action.class, e -> { got.add(1); assertFalse(click(0), "while handlers run"); }).open(player);
