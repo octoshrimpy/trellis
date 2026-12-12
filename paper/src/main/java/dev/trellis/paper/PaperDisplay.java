@@ -61,7 +61,7 @@ final class PaperDisplay implements Display {
         DialogInput input;
         if (e.number()) {
             double now = Values.number(e.value()) == null ? e.min() : Values.number(e.value());
-            input = DialogInput.numberRange("value", label, (float) e.min(), (float) e.max()).width(300).step((float) e.step()).initial((float) now).build();
+            input = DialogInput.numberRange("value", label, (float) e.min(), (float) Math.max(e.max(), e.min() + 1)).width(300).step(e.step() > 0 ? (float) e.step() : 1f).initial((float) now).build();
         } else {
             String s = Values.text(e.value());
             var b = DialogInput.text("value", label).width(300).maxLength(e.maxLength()).initial(s.length() > e.maxLength() ? s.substring(0, e.maxLength()) : s);

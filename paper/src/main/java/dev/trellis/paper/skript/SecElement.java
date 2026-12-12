@@ -42,6 +42,8 @@ public final class SecElement extends EffectSection {
     static {
         add(" create", "(create|make) [a] [new] layout [dialog] %string% [with id %-string%]");
         add(" actions", "[the] (actions|bottom buttons)");
+        add(" when", "when %string%");
+        add(" otherwise", "otherwise");
         add(" grid", "[a] grid with %number% column[s]");
         add(" bind", "bind[ed] to %string%");
         add(" range", "range [from] %number% to %number%");
@@ -49,7 +51,7 @@ public final class SecElement extends EffectSection {
         add(" option", "[an] option %object% (labelled|labeled) %string%");
         add(" property", "property %string% [(is|to)] %objects%");
         add(" data", "data %string% is %objects%");
-        add(" state", "value %string% starts as %object%");
+        add(" state", "value %string% starts as %objects%");
         add(" close", "click to close");
         add(" back", "click to go back");
         add(" cancel", "click to cancel");
@@ -59,6 +61,8 @@ public final class SecElement extends EffectSection {
         add(" arg", "with argument %string% (as|being) %objects%");
         add(" open", "click to open [layout] %string%");
         add(" command", "click to run [the] [player] command %string%");
+        add(" console", "click to run [the] console command %string%");
+        add(" function", "click to run [the] function %string%");
         add(" toggle", "click to toggle %string%");
         add(" set", "click to set %string% to %object%");
         Set<String> names = new LinkedHashSet<>();
@@ -105,6 +109,11 @@ public final class SecElement extends EffectSection {
             if (!parent.type.equals(LAYOUT)) { Skript.error("'actions' belongs directly into the layout, not into a '" + parent.type + "'"); return false; }
             type = ACTIONS;
         } else if (what.equals(" grid")) { type = "grid"; component = true; }
+        else if (what.equals(" when")) { type = "if"; component = true; }
+        else if (what.equals(" otherwise")) {
+            if (node == null) return false;
+            type = parent.type; // its lines go where those of 'when' could go
+        }
         else if (what.startsWith(" ")) {
             if (node != null) { Skript.error("This line can't have anything below it"); return false; }
             return special(parent);
@@ -190,15 +199,20 @@ public final class SecElement extends EffectSection {
         else if (prop != null) {
             Object v = args[0] == null ? true : arg(0, e);
             boolean list = prop.kind() == Kind.OPTIONS || prop.kind() == Kind.LIST || prop.kind() == Kind.RANGE;
-            if (list && !(v instanceof List) && !(v instanceof Map)) v = new ArrayList<>(Collections.singletonList(v));
+            if (list && !(v instanceof List) && !(v instanceof Map) && !(v instanceof String s && s.contains("{{"))) v = new ArrayList<>(Collections.singletonList(v));
             top.put(prop.name(), v);
         } else {
             SMap m = new SMap();
             if (type.equals(ACTIONS)) m.put("", list(stack.peekLast(), "actions"));
+            else if (what.equals(" otherwise")) {
+                List<Object> before = children(top);
+                if (before.isEmpty() || !Values.map(before.getLast()).containsKey("if")) { error("'otherwise' has to follow a 'when'"); return getNext(); }
+                m.put("", list(Values.map(before.getLast()), "else"));
+            }
             else {
                 Comp c = Components.get(type);
                 m.put(type, c.main().equals("children") ? new ArrayList<>() : arg(0, e));
-                if (!what.equals(" grid") && args[1] != null) m.put("id", text(1, e));
+                if (args.length > 1 && args[1] != null) m.put("id", text(1, e));
                 children(top).add(m);
             }
             if (first != null) { stack.push(m); body(e); stack.pop(); }
@@ -270,7 +284,7 @@ public final class SecElement extends EffectSection {
             }
             case "submit" -> top.put(kind, args[0] == null ? true : arg(0, e));
             case "set" -> { Map<String, Object> m = new LinkedHashMap<>(Values.map(top.get(kind))); m.put(text(0, e), arg(1, e)); top.put(kind, m); }
-            case "emit", "open", "command", "toggle" -> top.put(kind, text(0, e));
+            case "emit", "open", "command", "console", "function", "toggle" -> top.put(kind, text(0, e));
             default -> top.put(kind, true);
         }
     }

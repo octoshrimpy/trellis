@@ -222,6 +222,52 @@ class SkriptTest {
         assertEquals(true, view(p).value("on"));
     }
 
+    /** Everything the exporter writes is read by Skript as the same layout. */
+    @Test void exportedScripts() throws Exception {
+        Map<String, String> all = new LinkedHashMap<>();
+        for (String f : List.of("changelog", "settings", "merchant", "mob-card", "skill-tree", "quest-journal", "profile", "rules")) all.put(f, Files.readString(root.resolve("examples/" + f + ".yml")));
+        all.put("odd", """
+            title: "100% \\"quoted\\" <#ff8800>x"
+            tokens: {gap: 3}
+            styles: {big: {bold: true, padding: [1, 2]}}
+            state: {a: 1.5, b: "x"}
+            data: {m: {n: [1]}, e: "#1"}
+            body:
+              - if: "{{ a > 1 }}"
+                children: [text: "two\\nlines"]
+                else: [text: "no", spacer: , {row: [{badge: B}]}]
+              - grid: [100, fill, auto]
+                id: g
+                children:
+                  - repeat: 3
+                    as: n
+                    children: [text: "{{ n }}"]
+              - {select: S, options: "{{ m.n }}"}
+              - {select: S, options: [only]}
+              - {cycle: C, options: {a: A, "2": B}}
+              - card: [text: x]
+                on: {click: [{set: {a: 2}}, {command: "say 5%"}, {console: "x"}, {function: "a:b"}, {refresh: true}]}
+              - {use: "shop:ware", item: {id: apple, name: A, price: 1}, quantity: 1, balance: 2}
+            actions: [{button: B, back: true, width: 90}]
+            """);
+        int written = 0;
+        for (var f : all.entrySet()) {
+            Problems p = new Problems(f.getKey());
+            Layout l = Layout.parse(f.getValue(), p);
+            assertEquals(List.of(), p.list());
+            SkriptWriter.Result r = SkriptWriter.write(l, "ex:" + f.getKey());
+            if (r.code() == null) { System.out.println(f.getKey() + " needs a file: " + r.problems()); continue; }
+            written++;
+            String name = "X" + f.getKey();
+            assertEquals(List.of(), load(r.code().replaceAll("command /.*\n    trigger:", "on join:\n    name of player is \"" + name + "\"\n    if 1 is 1:")), r.code());
+            assertEquals(clean(l.toMap()), clean(view(server.addPlayer(name)).layout().toMap()), r.code());
+        }
+        assertTrue(written >= 6, "" + written);
+    }
+
+    /** Skript takes data out of the layout, so it is compared on its own. */
+    static Map<String, Object> clean(Map<String, Object> m) { Map<String, Object> c = new LinkedHashMap<>(m); c.remove("data"); return c; }
+
     @Test void mistakesAreExplained() throws Exception {
         Map<String, String> bad = new LinkedHashMap<>();
         bad.put("wait 1 second", "You can't wait while creating a layout. Collect the data first, then create the layout");
