@@ -34,6 +34,8 @@
 - A dialog body is one scrollable list; native inputs can't be placed inside a drawn layout.
 - A clicked message gets a white focus outline from the client, 10 px outside the layout (seen on the test server). Text is drawn
   after it, so the frame covers it.
+- The client works out a message's height by breaking its text again at the width of the longest line. A pen that goes past that for a
+  moment adds a line, and the outline ends 9 px too low (seen on the test server). The last line is longer to prevent it.
 - `after_action: none` is only allowed with `pause: false`.
 - CraftEngine's pack can only be read after it was made, so new icons need a second build.
 - 400 separate buttons: about 0.1 s to draw on the development machine, 0.7 MB of text.

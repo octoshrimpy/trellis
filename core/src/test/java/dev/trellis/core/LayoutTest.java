@@ -159,6 +159,7 @@ class LayoutTest {
                     z[0] = Math.min(z[0], x); z[1] = Math.min(z[1], y); z[2] = Math.max(z[2], x + a); z[3] = Math.max(z[3], y + b);
                 }
             });
+            assertLinesStay(Encoder.encode(prims, w, h));
             assertArrayEquals(painted(prims, w, h), got);
             assertEquals(new HashSet<>(texts), seen);
             for (List<Object> z : hits) { int[] a = area.get((int) z.get(4)); assertEquals(z.subList(0, 4), List.of(a[0], a[1], a[2] - a[0], a[3] - a[1])); }
@@ -189,6 +190,37 @@ class LayoutTest {
         for (int y = 0; y < 9; y++) assertTrue(pack.containsKey("assets/trellis/font/t" + y + ".json") && pack.containsKey("assets/trellis/font/i" + y + ".json"));
     }
 
+    /**
+     * Breaks the text as the client does, at the message's width and again at that of the longest line: the first is
+     * what it draws, the second is how tall it thinks the message is. Neither may find more lines than there are.
+     */
+    static void assertLinesStay(Encoder.Encoded e) {
+        int longest = 0;
+        for (int limit : new int[] {e.width() + NativeText.SLACK - 8, -1}) {
+            if (limit < 0) limit = longest;
+            for (int i = 0; i < e.lines().size(); i++) {
+                int x = 0;
+                boolean any = false;
+                for (Encoder.Run r : e.lines().get(i)) for (int k = 0; k < r.text().length(); k++) {
+                    int c = r.text().charAt(k), w = advance(r, c);
+                    x += w;
+                    assertFalse(any && x > limit, "line " + i + " of " + e.lines().size() + " breaks at " + x + ", limit " + limit);
+                    any |= w != 0;
+                }
+                longest = Math.max(longest, x);
+            }
+        }
+    }
+
+    private static int advance(Encoder.Run r, int c) {
+        if (c >= 0xE000 && c <= 0xE019) return ((c >= 0xE010 ? -1 : 1) << (c & 15)) + (r.bold() ? 1 : 0);
+        return switch (r.font().charAt(8)) {
+            case 'r' -> (1 << (c & 15)) + 1;
+            case 't' -> Font.advance(c, r.bold());
+            default -> ICONS.textures(r.font().charAt(8) == 'c').stream().filter(l -> l.glyph() == c).findFirst().orElseThrow().advance();
+        };
+    }
+
     /** The frame has to lie on every pixel of the client's focus outline: one around (lines · 9 + 8) × (width + 20). */
     @Test void frameCoversTheFocusOutline() {
         for (int w : new int[] {40, 41, 320, 333, 1000}) for (int h : new int[] {1, 12, 100, 101, 107, Encoder.MAX_HEIGHT}) {
@@ -206,13 +238,7 @@ class LayoutTest {
             });
             for (int j = 0; j < H; j++) for (int i = 0; i < W; i++)
                 assertEquals(i == 0 || j == 0 || i == W - 1 || j == H - 1 ? 0x112233 : 0x445566, got[j * W + i], w + "x" + h + " at " + i + "," + j);
-            // the client breaks a line as soon as it gets wider than the message without its padding
-            int x = 0, far = 0;
-            for (Encoder.Run r : e.lines().get(0)) for (char c : r.text().toCharArray()) {
-                x += r.font().equals("trellis:space") || c < 0xE020 && c >= 0xE000 ? (c >= 0xE010 ? -1 : 1) << (c & 15) : (1 << (c & 15)) + 1;
-                far = Math.max(far, x);
-            }
-            assertTrue(far <= w + NativeText.SLACK - 8, "line gets " + far + " wide");
+            assertLinesStay(e);
             assertTrue(bottom >= Math.min(h, Encoder.MAX_HEIGHT) + 7);
         }
     }

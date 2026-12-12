@@ -25,7 +25,7 @@ public final class Decoder {
         for (Icons.Layer l : icons.textures(false)) vanilla.put(l.glyph(), l);
         for (Icons.Layer l : icons.textures(true)) custom.put(l.glyph(), l);
         for (int i = 0; i < e.lines().size(); i++) {
-            int x = 0, top = i * Encoder.GRID - Encoder.TOP;
+            int reach = i == e.lines().size() - 1 ? Encoder.REACH : 0, x = -reach, top = i * Encoder.GRID - Encoder.TOP;
             for (Encoder.Run r : e.lines().get(i)) {
                 String font = r.font().substring(8);
                 int y = font.equals("space") ? 0 : top + Integer.parseInt(font.substring(1));
@@ -53,7 +53,7 @@ public final class Decoder {
                     }
                 }
             }
-            if (x != e.width()) throw new IllegalStateException("line " + i + " ends at " + x + ", not " + e.width());
+            if (x != e.width() + reach) throw new IllegalStateException("line " + i + " ends at " + x + ", not " + e.width());
         }
     }
 }

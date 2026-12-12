@@ -183,6 +183,7 @@ class SessionTest {
                 Session s = new Session(l, () -> ICONS);
                 Frame frame = s.render();
                 p.addAll(frame.problems());
+                LayoutTest.assertLinesStay(frame.encode());
                 assertEquals(List.of(), p.list(), f.toString());
                 String got = frame.width() + "x" + frame.height() + "\n" + String.join("\n", frame.prims().stream().map(SessionTest::show).toList()) + "\n";
                 Path g = dir.resolve(f.getFileName().toString().replace(".yml", ".txt"));

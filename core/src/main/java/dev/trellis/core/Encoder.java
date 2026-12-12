@@ -18,7 +18,7 @@ public final class Encoder {
         boolean plain() { return !bold && action < 0 && tooltip == null; }
     }
 
-    /** {@code lines.get(i)} starts 9·i pixels down; every line is exactly {@code width} wide. */
+    /** {@code lines.get(i)} starts 9·i pixels down and is {@code width} wide; the last one reaches {@link #REACH} further to both sides. */
     public record Encoded(List<List<Run>> lines, int width, int height) {}
 
     /**
@@ -34,6 +34,13 @@ public final class Encoder {
      * left, right and top). It can't be turned off, but text covers it, so a frame of our own goes on the same pixels.
      */
     public static final int MARGIN = 10;
+
+    /**
+     * The client sizes a message by breaking its text once more, at the width of its longest line. A shape at the
+     * right edge takes the pen past that for a moment, and the message would count as a line taller. So the last line
+     * is longer; as lines are centred, what is on it stays in place.
+     */
+    public static final int REACH = 6;
 
     private final List<Line> lines = new ArrayList<>();
 
@@ -89,6 +96,7 @@ public final class Encoder {
             e.frame(-MARGIN, width + MARGIN, bottom, border);
             e.frame(1 - MARGIN, width + MARGIN - 1, bottom - 1, background);
         }
+        e.lines.get(e.lines.size() - 1).x = -REACH; // where its pen starts
         boolean[] hidden = hidden(prims);
         for (int i = 0; i < prims.size(); i++) {
             if (hidden[i]) continue;
@@ -115,7 +123,11 @@ public final class Encoder {
             }
         }
         List<List<Run>> out = new ArrayList<>();
-        for (Line l : e.lines) { l.move(width); out.add(List.copyOf(l.runs)); }
+        for (int i = 0; i < e.lines.size(); i++) {
+            Line l = e.lines.get(i);
+            l.move(i == e.lines.size() - 1 ? width + REACH : width);
+            out.add(List.copyOf(l.runs));
+        }
         return new Encoded(out, width, e.lines.size() * GRID);
     }
 
