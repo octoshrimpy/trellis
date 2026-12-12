@@ -1,0 +1,96 @@
+# Server
+
+## Commands
+
+`/layout` (or `/trellis`), each with the permission `trellis.command.<name>`; operators have all of them.
+
+| | |
+|---|---|
+| `/layout show <player> <id>` | Opens a layout. Players can be names or selectors such as `@a`. |
+| `/layout list` | All layouts and the file each comes from |
+| `/layout inspect <id>` | Size, controls, values, and whether it works without the plugin |
+| `/layout validate [id]` | Every mistake, with file and line |
+| `/layout export <id>` | Writes a vanilla datapack to `plugins/Trellis/exports` |
+| `/layout reload` | Reads config, layouts, components and themes again |
+
+A layout's own `permission` is checked when it opens and again at every click.
+
+Open dialogs keep working during a reload; they continue with the layout they were opened with.
+
+## Where layouts come from
+
+| Files | Id |
+|---|---|
+| `plugins/Trellis/layouts/shop/main.yml` | `trellis:shop/main` |
+| `data/shop/layouts/main.json` in a datapack | `shop:main` |
+| `components` and `themes` next to `layouts` | the same way |
+
+Datapacks can be folders or ZIP files in the world's `datapacks` folder. Later packs replace files of earlier
+ones, as everywhere in Minecraft; disabled packs are skipped. `/minecraft:reload` reads layouts again, too.
+Copy [examples/datapack](../examples/datapack) into `datapacks` to see `shop:merchant`.
+
+## The resource pack
+
+The fonts are in `plugins/Trellis/trellis-pack.zip`, made when the plugin starts. `pack.delivery` in
+`config.yml` says how players get it:
+
+| | |
+|---|---|
+| `auto` | `craftengine` if it is installed, otherwise `builtin` |
+| `craftengine` | CraftEngine puts the fonts into its own pack |
+| `builtin` | Trellis offers the pack on `pack.port` (8127). Set `pack.host` if players can't reach the server under the address they joined with, such as behind a proxy |
+| `url` | You upload the ZIP and set `pack.url` |
+| `manual` | You merge the ZIP into your server's pack |
+
+The pack only has files in `assets/trellis`, so it goes together with any other pack.
+
+Players without the pack get the same texts, with Minecraft's own buttons instead of the drawn controls.
+`pack.required: true` turns them away instead.
+
+### CraftEngine
+
+Nothing has to be configured. Run `/ce reload pack` once after installing Trellis, and players get the fonts with
+CraftEngine's pack. Its items can be used as icons by their id, such as `icon: default:topaz`. New icons are found when CraftEngine
+makes its pack, so after adding items run `/ce reload pack` a **second** time; the server log says when that is needed.
+
+### Own pictures
+
+- PNG files in `plugins/Trellis/images` are used as `trellis:<name>`. They have to be 7 to 256 pixels high and at most 256 wide.
+- Put the ZIP of another resource pack your server uses into `plugins/Trellis/packs` to use its items as
+  icons. Trellis reads where the pictures are and doesn't copy them; players still need that pack.
+
+Run `/layout reload` afterwards; players have to load the new pack once.
+
+## Commands of layouts
+
+A layout's actions can only run what `commands` in `config.yml` allows:
+
+```yaml
+commands:
+  player: ["*"]                    # as the player, who still needs the permission
+  console: ["give * emerald *"]    # as the console; * is one word
+  functions: ["shop:*"]            # datapack functions
+```
+
+`console` and `functions` are empty at first. Texts a player typed can't smuggle in further words or commands.
+
+## Security
+
+Clicks carry a random number, a counter and the position of the button, nothing else. What it means stays on the
+server. A click counts once, only for the player it was sent to, and only for the newest drawing of the dialog.
+Values are checked against the control: a slider never gives a number outside its range, and text is never longer than
+`maxLength`. `clicks-per-second` limits the rest.
+
+What Trellis can't know is whether a purchase is still right. Check the price and the balance in your handler.
+
+## Troubleshooting
+
+| | |
+|---|---|
+| Boxes or odd letters instead of the layout | The player has an old or no pack. Trellis normally notices and shows the plain view. With `manual` and `url` it can't; add the newest ZIP again |
+| Everybody gets the plain view | The pack can't be downloaded. Open port 8127 or set `pack.host`; look for the player's pack status in the log |
+| An icon is missing | `/layout validate` names it. A few blocks such as chests and beds are drawn specially by Minecraft and have no flat picture; use another item |
+| "there is no layout" | `/layout list` shows the ids. Files in `plugins/Trellis` start with `trellis:` |
+| A click does nothing | `console` or `functions` isn't allowed in the config; the log says so |
+| Minecraft asks to confirm a command | That is the client's own question for commands in exported vanilla dialogs |
+| The layout is wider than the window | Use a smaller `width`, or `wrap` instead of `row` |

@@ -282,6 +282,22 @@ class SkriptTest {
         assertEquals(List.of(), load("on join:\n    toggle {_x}\n    set {_text} to \"a\"\n    send \"%{_text}%\" to console"), "other syntax still works");
     }
 
+    @Test void scriptsInTheDocs() throws Exception {
+        var m = java.util.regex.Pattern.compile("```skript\\n([\\s\\S]*?)```").matcher(Files.readString(root.resolve("docs/skript.md")));
+        int n = 0;
+        while (m.find()) {
+            assertEquals(List.of(), load(m.group(1).replaceAll("command /(\\w+):\n    trigger:", "on player world change:\n    name of player is \"$1\"\n    if 1 is 1:")), m.group(1));
+            n++;
+        }
+        assertEquals(2, n);
+        for (String c : List.of("uihello", "uigoods")) {
+            PlayerMock p = server.addPlayer(c);
+            p.getInventory().addItem(new ItemStack(Material.APPLE, 3));
+            server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerChangedWorldEvent(p, p.getWorld()));
+            assertEquals(List.of(), view(p).page.session.frame().problems(), c);
+        }
+    }
+
     @Test void exampleScripts() throws Exception {
         // MockBukkit has no command system that Skript can use, so the commands start when their player joins
         for (String f : List.of("settings", "inventory", "shop"))

@@ -195,4 +195,18 @@ class LayoutTest {
         assertEquals(0xFF112233, i.getRGB(1, 0));
         assertEquals(1, i.getRGB(0, 0) >>> 24);
     }
+
+    /** 400 cards with a button each on one page; only a runaway cost should fail this. */
+    @Test void hundredsOfElements() {
+        StringBuilder y = new StringBuilder("width: 800\nbody:\n  - grid: 20\n    gap: 1\n    children:\n      - repeat: 400\n        as: n\n        children: [{button: '{{ n }}', emit: x}]\n");
+        Session s = new Session(Layout.parse(y.toString(), new Problems("")), () -> ICONS);
+        s.render().encode();
+        long t = System.nanoTime();
+        int n = 0;
+        for (int i = 0; i < 20; i++) n = Writer.json(NativeText.component(s.render().encode(), a -> Map.of("action", "custom", "id", "trellis:abcdefghijkl/1/" + a))).length();
+        long ms = (System.nanoTime() - t) / 20_000_000;
+        System.out.println("400 buttons: " + ms + " ms, " + n / 1000 + " kB of text");
+        assertTrue(s.offers(399));
+        assertTrue(ms < 500, ms + " ms");
+    }
 }

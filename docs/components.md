@@ -19,10 +19,12 @@ Write a component as `name: value`, followed by its other properties. **Value** 
 | `styles` | any |  | Named styles. A style named like a component applies to all of them. |
 | `state` | any |  | Starting values for `bind`. |
 | `data` | any |  | Example data, used until the server gives its own. |
+| `sources` | any |  | Data the server looks up before every redraw: a map of names to `score <objective>` or `storage <id> <path>`. |
 | `components` | any |  | Reusable components of this layout. |
 | `draft` | bool |  | Whether changes wait for a submit. Without it: yes when the layout has a submit action. |
-| `escape` | bool | `true` | Whether Escape closes the dialog. |
+| `escape` | bool | `true` | Whether Escape closes the dialog. If so and no bottom button leaves the dialog, a Close button is added, because only a button can tell the server about Escape. |
 | `pause` | bool | `false` | Whether the dialog pauses a singleplayer game. |
+| `permission` | key |  | Permission a player needs to open the layout and to use it. |
 | `on` | any |  | Actions per event: `open`, `close`, `submit`, `cancel` or `change`. |
 
 ## Properties of every component

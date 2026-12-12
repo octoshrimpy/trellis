@@ -37,3 +37,6 @@ tasks.register<Exec>("parity") {
     dependsOn(answers, tasks.generateJavaScript)
     commandLine("node", rootProject.file("tools/parity.mjs"))
 }
+// the folder has no JUnit tests; its check is the comparison above
+tasks.test { enabled = false }
+tasks.check { dependsOn("parity") }
