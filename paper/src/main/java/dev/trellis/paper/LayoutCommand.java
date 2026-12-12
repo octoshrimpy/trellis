@@ -14,9 +14,9 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
-/** /layout show|reload|validate|list|inspect|export */
+/** /layout show|hologram|reload|validate|list|inspect|export */
 final class LayoutCommand implements TabExecutor {
-    private static final List<String> SUBS = List.of("show", "list", "inspect", "validate", "export", "reload");
+    private static final List<String> SUBS = List.of("show", "hologram", "list", "inspect", "validate", "export", "reload");
     private final TrellisPlugin plugin;
 
     LayoutCommand(TrellisPlugin plugin) { this.plugin = plugin; }
@@ -24,7 +24,7 @@ final class LayoutCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender to, Command c, String label, String[] a) {
         String sub = a.length == 0 ? "" : a[0];
-        if (!SUBS.contains(sub)) { say(to, "/" + label + " show <player> <layout>, list, inspect <layout>, validate [layout], export <layout>, reload"); return true; }
+        if (!SUBS.contains(sub)) { say(to, "/" + label + " show <player> <layout>, hologram <player> [layout] [scale], list, inspect <layout>, validate [layout], export <layout>, reload"); return true; }
         if (!to.hasPermission("trellis.command." + sub)) { bad(to, "You may not use /" + label + " " + sub + "."); return true; }
         Trellis t = plugin.trellis();
         try {
@@ -37,6 +37,21 @@ final class LayoutCommand implements TabExecutor {
                     if (players.isEmpty()) bad(to, "There is no player '" + a[1] + "'.");
                     LayoutDraft d = t.layout(a[2]);
                     for (Player p : players) if (d.open(p) == null) bad(to, p.getName() + " doesn't have the permission this layout asks for.");
+                }
+                case "hologram" -> {
+                    if (a.length < 2 || a.length > 4) { bad(to, "/" + label + " hologram <player> [layout] [scale]; without a layout it goes away"); return true; }
+                    Player p = Bukkit.getPlayerExact(a[1]);
+                    if (p == null) { bad(to, "There is no player '" + a[1] + "'."); return true; }
+                    if (a.length == 2) {
+                        LayoutView v = t.view(p);
+                        if (v != null && v.display instanceof Holograms.Panel) v.close();
+                        return true;
+                    }
+                    double scale = a.length == 4 ? Double.parseDouble(a[3]) : 0.23;
+                    if (!(scale >= 0.05 && scale <= 4)) { bad(to, "The scale must be from 0.05 to 4."); return true; }
+                    LayoutDraft d = t.layout(a[2]);
+                    if (t.open(p, d, false, plugin.holograms.new Panel(t.display, (float) scale)) == null) bad(to, p.getName() + " doesn't have the permission this layout asks for.");
+                    else say(to, "Placed " + d.id() + " in front of " + p.getName() + ".");
                 }
                 case "list" -> {
                     say(to, t.layouts().size() + " layouts:");
@@ -92,6 +107,8 @@ final class LayoutCommand implements TabExecutor {
                     r.notes().forEach(x -> to.sendMessage("  " + x));
                 }
             }
+        } catch (NumberFormatException e) {
+            bad(to, "The scale must be a number.");
         } catch (IllegalArgumentException e) {
             bad(to, Character.toUpperCase(e.getMessage().charAt(0)) + e.getMessage().substring(1) + ".");
         } catch (IOException e) {
@@ -112,8 +129,8 @@ final class LayoutCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender from, Command c, String label, String[] a) {
         Stream<String> all = Stream.of();
         if (a.length == 1) all = SUBS.stream().filter(s -> from.hasPermission("trellis.command." + s));
-        else if (a[0].equals("show") && a.length == 2) all = Stream.concat(Stream.of("@s", "@a"), Bukkit.getOnlinePlayers().stream().map(Player::getName));
-        else if (a[0].equals("show") ? a.length == 3 : a.length == 2 && List.of("inspect", "validate", "export").contains(a[0])) all = plugin.trellis().layouts().stream();
+        else if ((a[0].equals("show") || a[0].equals("hologram")) && a.length == 2) all = Stream.concat(Stream.of("@s", "@a"), Bukkit.getOnlinePlayers().stream().map(Player::getName));
+        else if (a[0].equals("show") || a[0].equals("hologram") ? a.length == 3 : a.length == 2 && List.of("inspect", "validate", "export").contains(a[0])) all = plugin.trellis().layouts().stream();
         String typed = a[a.length - 1].toLowerCase(Locale.ROOT);
         return all.filter(s -> s.toLowerCase(Locale.ROOT).startsWith(typed) || s.contains(":") && s.substring(s.indexOf(':') + 1).startsWith(typed)).toList();
     }

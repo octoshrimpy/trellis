@@ -24,6 +24,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 public class TrellisPlugin extends JavaPlugin implements Listener {
     private Trellis trellis;
     Packs packs;
+    final Holograms holograms = new Holograms();
 
     Trellis trellis() { return trellis; }
 
@@ -52,6 +53,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
         getCommand("layout").setExecutor(command);
         getCommand("layout").setTabCompleter(command);
         Bukkit.getScheduler().runTaskTimer(this, () -> trellis.expire(System.currentTimeMillis()), 1200, 1200);
+        Bukkit.getScheduler().runTaskTimer(this, holograms::tick, 1, 1);
         for (Player p : Bukkit.getOnlinePlayers()) packs.send(p); // after /reload
         if (Bukkit.getPluginManager().isPluginEnabled("Skript")) dev.trellis.paper.skript.Syntax.register(this);
     }
@@ -64,6 +66,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        holograms.clear();
         if (trellis != null) trellis.closeAll();
         if (packs != null) packs.stop();
         Trellis.set(null);
@@ -112,7 +115,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void join(PlayerJoinEvent e) { packs.send(e.getPlayer()); }
 
-    @EventHandler public void quit(PlayerQuitEvent e) { trellis.quit(e.getPlayer()); packs.forget(e.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { holograms.remove(e.getPlayer().getUniqueId()); trellis.quit(e.getPlayer()); packs.forget(e.getPlayer()); }
 
     @EventHandler(priority = EventPriority.MONITOR) public void pack(PlayerResourcePackStatusEvent e) {
         LayoutView v = packs.status(e) ? trellis.view(e.getPlayer()) : null;

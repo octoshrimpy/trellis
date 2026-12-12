@@ -10,6 +10,7 @@
 - Phase 5: reusable components, themes, conditions, repetition, canvas, tabs, lists, pages.
 - Phase 6: studio as one offline HTML file; GitHub Pages workflow, started by hand only.
 - Phase 7: load test, documentation, examples, clean build.
+- Experiment: layouts in the world (`/layout hologram`), with the same sessions, checks and events as dialogs.
 
 ## Remaining
 - The points marked *open* in `docs/acceptance.md`, in a real client.
@@ -39,6 +40,9 @@
 - `after_action: none` is only allowed with `pause: false`.
 - CraftEngine's pack can only be read after it was made, so new icons need a second build.
 - 400 separate buttons: about 0.1 s to draw on the development machine, 0.7 MB of text.
+- Text displays put lines 10 px apart, not 9, and characters at the same depth flicker. So overlapping parts go on sheets of their own.
+- The client always picks an interaction entity that its player is inside of. One around the head catches clicks without lag.
+- An entity's turn reaches the client before its other changes of the same tick.
 
 ## Known limitations
 See `docs/limitations.md`.

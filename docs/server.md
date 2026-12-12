@@ -7,6 +7,7 @@
 | | |
 |---|---|
 | `/layout show <player> <id>` | Opens a layout. Players can be names or selectors such as `@a`. |
+| `/layout hologram <player> [id] [scale]` | Experimental: places a layout with its example data in the world, in front of the player. It turns to that player when they start to look at it, and buttons come forward when they point at them. Left and right clicks do what they do in a dialog, and layouts opened by a click appear in the same place. Opening a dialog in any other way replaces it. Without an id it goes away. |
 | `/layout list` | All layouts and the file each comes from |
 | `/layout inspect <id>` | Size, controls, values, and whether it works without the plugin |
 | `/layout validate [id]` | Every mistake, with file and line |

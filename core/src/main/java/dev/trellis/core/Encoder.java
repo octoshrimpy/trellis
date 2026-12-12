@@ -1,7 +1,9 @@
 package dev.trellis.core;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Turns a finished layout into the text of one dialog message.
@@ -43,6 +45,7 @@ public final class Encoder {
     public static final int REACH = 6;
 
     private final List<Line> lines = new ArrayList<>();
+    private int grid = GRID;
 
     private static final class Line {
         final List<Run> runs = new ArrayList<>();
@@ -103,32 +106,124 @@ public final class Encoder {
             switch (prims.get(i)) {
                 case Prim.Rect r -> e.rect(r);
                 case Prim.Hit h -> e.hit(h);
-                case Prim.Text t -> {
-                    if (t.y() < 0 || t.y() + t.h() > MAX_HEIGHT || t.span().text().isEmpty()) continue;
-                    int y = t.y() + TOP - Font.ABOVE;
-                    Line l = e.line(y / GRID);
-                    Font.Span s = t.span();
-                    l.move(t.x());
-                    l.draw(new Run("trellis:t" + y % GRID, s.text(), s.color(), t.shadow(), s.bold(), s.italic(), -1, null), Font.width(s.text(), s.bold()) + 1);
-                }
-                case Prim.Icon p -> {
-                    int y = p.y() + TOP;
-                    if (p.y() < 0 || p.y() + p.h() > MAX_HEIGHT) continue;
-                    Line l = e.line(y / GRID);
-                    for (Icons.Layer k : p.icon().layers()) {
-                        l.move(p.x() + (p.w() - k.width()) / 2);
-                        l.draw(new Run((k.custom() ? "trellis:c" : "trellis:i") + y % GRID, String.valueOf(k.glyph()), k.tint(), false, false, false, -1, null), k.advance());
-                    }
-                }
+                case Prim.Text t -> e.text(t, 0);
+                case Prim.Icon p -> e.icon(p, 0, p.icon().layers());
             }
         }
+        return e.finish(width);
+    }
+
+    private void text(Prim.Text t, int up) {
+        if (t.y() < 0 || t.y() + t.h() > MAX_HEIGHT || t.span().text().isEmpty()) return;
+        int y = t.y() + TOP - Font.ABOVE - up;
+        Line l = line(y / grid);
+        Font.Span s = t.span();
+        l.move(t.x());
+        l.draw(new Run("trellis:t" + y % grid, s.text(), s.color(), t.shadow(), s.bold(), s.italic(), -1, null), Font.width(s.text(), s.bold()) + 1);
+    }
+
+    private void icon(Prim.Icon p, int up, List<Icons.Layer> parts) {
+        if (p.y() < 0 || p.y() + p.h() > MAX_HEIGHT) return;
+        int y = p.y() + TOP - up;
+        Line l = line(y / grid);
+        for (Icons.Layer k : parts) {
+            l.move(p.x() + (p.w() - k.width()) / 2);
+            l.draw(new Run((k.custom() ? "trellis:c" : "trellis:i") + y % grid, String.valueOf(k.glyph()), k.tint(), false, false, false, -1, null), k.advance());
+        }
+    }
+
+    private Encoded finish(int width) {
         List<List<Run>> out = new ArrayList<>();
-        for (int i = 0; i < e.lines.size(); i++) {
-            Line l = e.lines.get(i);
-            l.move(i == e.lines.size() - 1 ? width + REACH : width);
+        for (int i = 0; i < lines.size(); i++) {
+            Line l = lines.get(i);
+            l.move(i == lines.size() - 1 ? width + REACH : width);
             out.add(List.copyOf(l.runs));
         }
-        return new Encoded(out, width, e.lines.size() * GRID);
+        return new Encoded(out, width, lines.size() * grid);
+    }
+
+    /** Lines of text in the world are this far apart, not {@link #GRID}. */
+    public static final int WORLD_GRID = 10;
+
+    /**
+     * One flat sheet of a layout in the world.
+     *
+     * @param group number of the click area in the layout's parts that this moves with, or -1
+     * @param depth 0 for the sheet at the back
+     * @param down  pixels the whole sheet has to be moved down
+     */
+    public record Sheet(int group, int depth, int down, Encoded text) {}
+
+    /**
+     * Splits a layout into sheets for text in the world. Characters there have a real depth, and flicker when they
+     * share it with others; so things that overlap are on different sheets. What lies in a click area gets sheets of
+     * its own, so that it can move. The click areas themselves are left out.
+     */
+    public static List<Sheet> sheets(List<Prim> prims, int width, int height) {
+        Map<Key, Encoder> sheets = new LinkedHashMap<>();
+        int[] next = new int[prims.size()]; // the first depth in front of each
+        int last = (Math.min(height, MAX_HEIGHT) + TOP + WORLD_GRID - 1) / WORLD_GRID - 1;
+        for (int i = 0; i < next.length; i++) {
+            Prim p = prims.get(i);
+            if (p instanceof Prim.Hit || covered(prims, i)) continue;
+            int depth = 0, group = group(prims, p);
+            for (int k = 0; k < i; k++) if (next[k] > depth && prims.get(k).overlaps(p)) depth = next[k];
+            next[i] = depth + 1;
+            switch (p) {
+                case Prim.Rect r -> sheet(sheets, new Key(group, depth, 0), last).rect(r);
+                case Prim.Text t -> {
+                    int down = down(t.y() + TOP - Font.ABOVE);
+                    sheet(sheets, new Key(group, depth, down), last).text(t, down);
+                }
+                case Prim.Icon c -> {
+                    int down = down(c.y() + TOP);
+                    for (Icons.Layer part : c.icon().layers()) sheet(sheets, new Key(group, depth++, down), last).icon(c, down, List.of(part));
+                    next[i] = Math.max(next[i], depth);
+                }
+                case Prim.Hit h -> {}
+            }
+        }
+        List<Sheet> out = new ArrayList<>();
+        sheets.forEach((k, e) -> out.add(new Sheet(k.group, k.depth, k.down, e.finish(width))));
+        return out;
+    }
+
+    /** The pack has fonts for offsets 0 to 8; offset 9 is 8 on a sheet that is moved. */
+    private static int down(int y) { return y % WORLD_GRID == GRID ? 1 : 0; }
+
+    private record Key(int group, int depth, int down) {}
+
+    /** Whether a later rectangle hides something: rectangles only as a whole, the rest as soon as it lies on them. */
+    private static boolean covered(List<Prim> prims, int i) {
+        Prim p = prims.get(i);
+        for (int k = i + 1; k < prims.size(); k++)
+            if (prims.get(k) instanceof Prim.Rect r && (p instanceof Prim.Rect ? r.contains(p) : r.overlaps(p))) return true;
+        return false;
+    }
+
+    /** The color that fills most of a click area, or -1 when it has no face of its own and so can't come forward. */
+    public static int face(List<Prim> prims, Prim.Hit h) {
+        int c = -1;
+        if (h.action() >= 0) for (Prim x : prims) if (x instanceof Prim.Rect q && h.contains(q) && 2 * q.w() * q.h() > h.w() * h.h()) c = q.color();
+        return c;
+    }
+
+    /** The smallest clickable area with a face around something, or -1. */
+    private static int group(List<Prim> prims, Prim p) {
+        int best = -1;
+        for (int i = 0; i < prims.size(); i++)
+            if (prims.get(i) instanceof Prim.Hit h && h.contains(p)
+                && (best < 0 || h.w() * h.h() < prims.get(best).w() * prims.get(best).h()) && face(prims, h) >= 0) best = i;
+        return best;
+    }
+
+    private static Encoder sheet(Map<Key, Encoder> all, Key key, int last) {
+        return all.computeIfAbsent(key, k -> {
+            Encoder e = new Encoder();
+            e.grid = WORLD_GRID;
+            e.line(last).x = -REACH;
+            return e;
+        });
     }
 
     /** Text and icons that a later rectangle lies on. */

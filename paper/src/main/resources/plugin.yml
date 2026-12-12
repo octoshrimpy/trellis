@@ -10,6 +10,7 @@ commands:
     aliases: [trellis]
 permissions:
   trellis.command.show: {default: op, description: Open a layout for a player}
+  trellis.command.hologram: {default: op, description: Place a layout in the world}
   trellis.command.list: {default: op, description: List all layouts}
   trellis.command.inspect: {default: op, description: Show what a layout is made of}
   trellis.command.validate: {default: op, description: Show mistakes in layouts}
@@ -19,6 +20,7 @@ permissions:
     default: op
     children:
       trellis.command.show: true
+      trellis.command.hologram: true
       trellis.command.list: true
       trellis.command.inspect: true
       trellis.command.validate: true
