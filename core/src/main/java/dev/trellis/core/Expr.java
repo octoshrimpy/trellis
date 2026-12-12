@@ -11,7 +11,8 @@ import java.util.Map;
 public sealed interface Expr {
     record Lit(Object value) implements Expr {}
     record Name(String name) implements Expr {}
-    record Get(Expr of, Expr key) implements Expr {}
+    /** {@code of.key}, or {@code of[key]} where a missing key is expected and not reported. */
+    record Get(Expr of, Expr key, boolean quiet) implements Expr {}
     record Unary(char op, Expr a) implements Expr {}
     record Binary(String op, Expr a, Expr b) implements Expr {}
     record Cond(Expr c, Expr a, Expr b) implements Expr {}
@@ -69,18 +70,18 @@ public sealed interface Expr {
             String k = Values.text(key);
             if (m.containsKey(k)) return m.get(k);
             if (k.equals("size")) return (long) m.size();
-            missing.add(path(g));
+            if (!g.quiet()) missing.add(path(g));
             return null;
         }
         if (of instanceof List<?> l) {
             if ("size".equals(key)) return (long) l.size();
             Double i = Values.number(key);
             if (i != null && i >= 0 && i < l.size()) return l.get(i.intValue());
-            missing.add(path(g));
+            if (!g.quiet()) missing.add(path(g));
             return null;
         }
         if (of instanceof String t && "size".equals(key)) return (long) t.length();
-        if (of != null) missing.add(path(g));
+        if (of != null && !g.quiet()) missing.add(path(g));
         return null;
     }
 
@@ -167,10 +168,10 @@ public sealed interface Expr {
         Expr postfix(int d) {
             Expr e = primary(d);
             while (true) {
-                if (i < s.length() && s.charAt(i) == '.') { i++; e = new Get(e, new Lit(name())); }
+                if (i < s.length() && s.charAt(i) == '.') { i++; e = new Get(e, new Lit(name()), false); }
                 else if (i < s.length() && s.charAt(i) == '[') {
                     i++;
-                    e = new Get(e, cond(d + 1));
+                    e = new Get(e, cond(d + 1), true);
                     if (!eat("]")) throw new ExprException("missing ']'");
                 } else return e;
             }

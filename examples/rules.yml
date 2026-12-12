@@ -1,0 +1,17 @@
+title: Server rules
+width: 320
+body:
+  - panel: Be kind
+    children:
+      - text: "<yellow>1.</yellow> Treat others the way you want to be treated."
+      - text: "<yellow>2.</yellow> Don't take or break what isn't yours."
+      - text: "<yellow>3.</yellow> Ask before you build next to someone."
+  - row:
+      - button: Read the rules again
+        open: example:rules
+      - button: Spawn
+        icon: minecraft:compass
+        command: spawn
+    justify: center
+actions:
+  - button: I agree

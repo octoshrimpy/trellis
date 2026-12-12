@@ -1,0 +1,38 @@
+280x130
+text 0,5 23x10 #ffffff Name
+hit 143,0 137x20 0
+rect 143,0 137x20 #a0a0a0
+rect 144,1 135x18 #000000
+text 148,5 51x10 #8b8b8b Your name
+text 267,6 8x10 #aaaaaa 
+text 0,28 51x10 #ffffff About you
+hit 0,40 280x48 1
+rect 0,40 280x48 #a0a0a0
+rect 1,41 278x46 #000000
+text 5,44 61x10 #8b8b8b A few words
+text 267,44 8x10 #aaaaaa 
+text 0,99 17x10 #ffffff Age
+rect 143,101 114x6 #000000
+rect 144,102 112x4 #3a3a3a
+rect 144,102 21x4 #4c9a48
+rect 161,97 8x14 #000000
+rect 162,98 6x12 #aaaaaa
+rect 163,99 5x11 #565656
+rect 163,99 4x10 #6f6f6f
+hit 143,97 8x14 3 0
+hit 151,97 8x14 4 9
+hit 159,97 8x14 5 18
+hit 167,97 8x14 6 28
+hit 175,97 8x14 7 37
+hit 183,97 8x14 8 46
+hit 191,97 9x14 9 55
+hit 200,97 8x14 10 65
+hit 208,97 8x14 11 74
+hit 216,97 8x14 12 83
+hit 224,97 8x14 13 92
+hit 232,97 8x14 14 102
+hit 240,97 8x14 15 111
+hit 248,97 9x14 16 120
+hit 261,99 19x10 2 Click to set exactly
+text 265,99 11x10 #ffffff 20
+text 0,120 107x10 #aaaaaa Give a name to save.

@@ -1,0 +1,34 @@
+title: Mob card
+width: 240
+data:
+  mob: {name: Biscuit, type: wolf, icon: wolf_spawn_egg, health: 13, max: 20, speed: 30, age: Adult, owner: octo}
+body:
+  - panel:
+    children:
+      - row:
+          - icon: "{{ mob.icon }}"
+          - column:
+              - heading: "{{ mob.name }}"
+              - text: "{{ mob.age }} {{ mob.type }}"
+                style: muted
+            gap: 0
+            grow: 1
+          - badge: Tamed
+            visible: "{{ mob.owner }}"
+      - divider: Health
+      - meter: "{{ mob.health / 2 }}"
+        max: "{{ mob.max / 2 }}"
+      - divider: Stats
+      - row:
+          - text: Speed
+            width: 50
+          - progress: "{{ mob.speed }}"
+            label: "{{ mob.speed }}%"
+            grow: 1
+      - row:
+          - text: Owner
+            width: 50
+          - text: "{{ mob.owner }}"
+            color: accent
+actions:
+  - button: Close

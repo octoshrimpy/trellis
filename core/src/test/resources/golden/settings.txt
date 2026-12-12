@@ -1,0 +1,48 @@
+300x136
+text 0,0 147x10 #aaaaaa Configure your experience.
+hit 0,18 300x16 0
+text 0,21 53x10 #ffffff Particles
+rect 274,19 26x14 #000000
+rect 275,20 24x12 #4c9a48
+rect 288,21 10x10 #dcdcdc
+hit 0,42 300x14 1
+rect 0,42 13x13 #a0a0a0
+rect 1,43 11x11 #000000
+text 19,44 93x10 #ffffff Show coordinates
+text 0,69 59x10 #ffffff Difficulty
+hit 153,64 147x20 2
+rect 153,64 147x20 #a0a0a0
+rect 154,65 145x18 #000000
+text 158,69 35x10 #e0e0e0 Normal
+text 290,72 5x10 #e0e0e0 
+text 0,95 87x10 #ffffff Render distance
+rect 153,97 127x6 #000000
+rect 154,98 125x4 #3a3a3a
+rect 154,98 54x4 #4c9a48
+rect 204,93 8x14 #000000
+rect 205,94 6x12 #aaaaaa
+rect 206,95 5x11 #565656
+rect 206,95 4x10 #6f6f6f
+hit 153,93 8x14 5 2
+hit 161,93 8x14 6 3
+hit 169,93 9x14 7 4
+hit 178,93 8x14 8 5
+hit 186,93 9x14 9 6
+hit 195,93 8x14 10 7
+hit 203,93 9x14 11 8
+hit 212,93 8x14 12 9
+hit 220,93 9x14 13 10
+hit 229,93 8x14 14 11
+hit 237,93 9x14 15 12
+hit 246,93 8x14 16 13
+hit 254,93 9x14 17 14
+hit 263,93 8x14 18 15
+hit 271,93 9x14 19 16
+hit 284,95 16x10 3 Click to set exactly
+text 289,95 5x10 #ffffff 8
+text 0,121 47x10 #ffffff Nickname
+hit 153,116 147x20 4
+rect 153,116 147x20 #a0a0a0
+rect 154,117 145x18 #000000
+text 158,121 39x10 #8b8b8b Not set
+text 287,122 8x10 #aaaaaa 

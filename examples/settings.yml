@@ -1,0 +1,31 @@
+title: Server settings
+width: 300
+body:
+  - text: Configure your experience.
+    style: muted
+  - toggle: Particles
+    bind: particles
+    default: true
+  - checkbox: Show coordinates
+    bind: coords
+  - select: Difficulty
+    bind: difficulty
+    options:
+      peaceful: Peaceful
+      easy: Easy
+      normal: Normal
+      hard: {label: Hard, enabled: false}
+    default: normal
+  - slider: Render distance
+    bind: distance
+    range: [2, 16]
+    default: 8
+  - input: Nickname
+    bind: nickname
+    placeholder: Not set
+    maxLength: 16
+actions:
+  - button: Save
+    submit: settings
+  - button: Cancel
+    cancel: true

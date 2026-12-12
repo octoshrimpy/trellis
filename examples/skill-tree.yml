@@ -1,0 +1,43 @@
+title: Mining skills
+width: 300
+data:
+  points: 2
+state:
+  selected: haste
+  learned: {swift: true}
+components:
+  skill:
+    params: {key: "", name: "", icon: "", open: true}
+    body:
+      - card:
+          - icon: "{{ icon }}"
+        width: 28
+        border: "{{ selected == key ? 'heading' : state.learned[key] ? 'success' : 'cardBorder' }}"
+        tooltip: "{{ name }}"
+        enabled: "{{ open }}"
+        set: {selected: "{{ key }}"}
+body:
+  - text: "Points left: {{ points }}"
+    style: muted
+  - canvas:
+      - {divider: , vertical: true, x: 149, y: 28, height: 30, color: success}
+      - {divider: , x: 63, y: 57, width: 174}
+      - {divider: , vertical: true, x: 63, y: 57, height: 15}
+      - {divider: , vertical: true, x: 149, y: 57, height: 15}
+      - {divider: , vertical: true, x: 236, y: 57, height: 15}
+      - {use: skill, x: 136, y: 0, key: swift, name: Swift swing, icon: iron_pickaxe}
+      - {use: skill, x: 50, y: 72, key: haste, name: Haste, icon: golden_pickaxe}
+      - {use: skill, x: 136, y: 72, key: fortune, name: Fortune, icon: diamond}
+      - {use: skill, x: 222, y: 72, key: vein, name: Vein miner, icon: netherite_pickaxe, open: "{{ state.learned['fortune'] }}"}
+    height: 104
+  - panel:
+    children:
+      - heading: "{{ selected }}"
+      - text: Click a skill to read about it. Learn it when you have a point.
+        style: muted
+actions:
+  - button: Learn
+    enabled: "{{ points > 0 }}"
+    emit: learn
+    args: {skill: "{{ selected }}"}
+  - button: Close

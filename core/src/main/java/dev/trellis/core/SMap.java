@@ -11,6 +11,8 @@ public final class SMap extends LinkedHashMap<String, Object> {
 
     public SMap() {}
 
+    public SMap(Map<String, Object> from) { putAll(from); }
+
     public SMap(int line) { this.line = line; }
 
     public void put(String key, Object value, int line) { put(key, value); lines.put(key, line); }

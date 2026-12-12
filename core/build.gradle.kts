@@ -16,3 +16,16 @@ tasks.register<JavaExec>("vanillaIcons") {
     mainClass = "dev.trellis.tools.VanillaIcons"
     args(providers.gradleProperty("client").getOrElse(""), file("src/main/resources/vanilla-icons.txt"))
 }
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    inputs.dir(rootProject.file("examples"))
+    systemProperty("trellis.root", rootProject.projectDir.path)
+    systemProperty("trellis.update", providers.gradleProperty("updateFixtures").isPresent.toString())
+}

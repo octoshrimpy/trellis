@@ -1,0 +1,53 @@
+340x194
+hit 0,0 170x20 0
+rect 0,0 170x20 #000000
+rect 1,1 168x18 #6cb567
+rect 2,2 167x17 #255024
+rect 2,2 166x16 #3c7a3a
+text 67,5 35x10 #ffffff Active
+hit 169,0 171x20 1
+rect 169,0 171x20 #000000
+rect 170,1 169x18 #aaaaaa
+rect 171,2 168x17 #565656
+rect 171,2 167x16 #6f6f6f
+text 234,5 41x10 #ffffff Options
+rect 0,26 340x74 #3f3f3f
+rect 1,27 338x72 #262626
+text 6,32 101x10 #ffff55 Wolves at the gate
+text 6,48 257x10 #aaaaaa Drive the wolves away from the northern fence.
+text 6,58 97x10 #aaaaaa They come at dusk.
+rect 6,77 259x13 #000000
+rect 7,78 257x11 #3a3a3a
+rect 7,78 154x11 #4c9a48
+text 123,78 25x10 #ffffff 3 / 5
+icon 271,76 16x16 iron_ingot
+rect 293,74 41x20 #000000
+rect 294,75 39x18 #2b2b2b
+text 299,79 29x10 #8b8b8b Claim
+rect 0,106 340x66 #3f3f3f
+rect 1,107 338x64 #262626
+text 6,113 101x10 #ffff55 Bread for the mill
+rect 297,112 37x12 #3f5f8f
+text 301,113 29x10 #ffffff Ready
+text 6,130 177x10 #aaaaaa Bring the miller a dozen loaves.
+rect 6,149 259x13 #000000
+rect 7,150 257x11 #3a3a3a
+rect 7,150 257x11 #4c9a48
+text 117,150 37x10 #ffffff 12 / 12
+icon 271,148 16x16 emerald
+hit 293,146 41x20 2
+rect 293,146 41x20 #000000
+rect 294,147 39x18 #aaaaaa
+rect 295,148 38x17 #565656
+rect 295,148 37x16 #6f6f6f
+text 299,151 29x10 #ffffff Claim
+rect 129,178 20x16 #000000
+rect 130,179 18x14 #2b2b2b
+text 137,182 4x10 #8b8b8b 
+text 157,181 25x10 #aaaaaa 1 / 2
+hit 190,178 20x16 3
+rect 190,178 20x16 #000000
+rect 191,179 18x14 #aaaaaa
+rect 192,180 17x13 #565656
+rect 192,180 16x12 #6f6f6f
+text 198,182 4x10 #ffffff 

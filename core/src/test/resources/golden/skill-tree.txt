@@ -1,0 +1,28 @@
+300x182
+text 0,0 75x10 #aaaaaa Points left: 2
+rect 149,46 1x30 #55ff55
+rect 63,75 174x1 #5a5a5a
+rect 63,75 1x15 #5a5a5a
+rect 149,75 1x15 #5a5a5a
+rect 236,75 1x15 #5a5a5a
+rect 136,18 28x28 #55ff55
+rect 137,19 26x26 #262626
+hit 136,18 28x28 0 Swift swing
+icon 142,24 16x16 iron_pickaxe
+rect 50,90 28x28 #ffff55
+rect 51,91 26x26 #262626
+hit 50,90 28x28 1 Haste
+icon 56,96 16x16 golden_pickaxe
+rect 136,90 28x28 #3f3f3f
+rect 137,91 26x26 #262626
+hit 136,90 28x28 2 Fortune
+icon 142,96 16x16 diamond
+rect 222,90 28x28 #3f3f3f
+rect 223,91 26x26 #262626
+hit 222,90 28x28 3 Vein miner
+icon 228,96 16x16 netherite_pickaxe
+rect 0,130 300x52 #3f3f3f
+rect 1,131 298x50 #1b1b1b
+text 8,138 29x10 #ffff55 haste
+text 8,154 269x10 #aaaaaa Click a skill to read about it. Learn it when you
+text 8,164 69x10 #aaaaaa have a point.

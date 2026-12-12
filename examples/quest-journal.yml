@@ -1,0 +1,50 @@
+title: Quest journal
+width: 340
+data:
+  quests:
+    - {id: wolves, name: Wolves at the gate, done: 3, goal: 5, text: "Drive the wolves away from the northern fence.\nThey come at dusk.", reward: iron_ingot}
+    - {id: bread, name: Bread for the mill, done: 12, goal: 12, text: Bring the miller a dozen loaves., reward: emerald}
+    - {id: lanterns, name: Light the road, done: 0, goal: 8, text: Hang lanterns along the old road., reward: lantern}
+body:
+  - tabs:
+      - tab: Active
+        id: active
+        children:
+          - list: quests
+            as: quest
+            rows: 2
+            template:
+              card:
+                - row:
+                    - heading: "{{ quest.name }}"
+                      grow: 1
+                    - badge: Ready
+                      visible: "{{ quest.done >= quest.goal }}"
+                - paragraph: "{{ quest.text }}"
+                - row:
+                    - progress: "{{ quest.done }}"
+                      max: "{{ quest.goal }}"
+                      label: "{{ quest.done }} / {{ quest.goal }}"
+                      grow: 1
+                    - icon: "{{ quest.reward }}"
+                    - button: Claim
+                      enabled: "{{ quest.done >= quest.goal }}"
+                      emit: claim
+                      args: {quest: "{{ quest.id }}"}
+      - tab: Options
+        id: options
+        children:
+          - radio: Sort by
+            bind: sort
+            options: {name: Name, progress: Progress}
+            default: name
+          - segmented: Show
+            bind: show
+            options: [All, Ready]
+            default: All
+          - cycle: Map markers
+            bind: markers
+            options: [Off, Near, All]
+            default: Near
+actions:
+  - button: Close

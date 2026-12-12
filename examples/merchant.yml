@@ -1,0 +1,48 @@
+title: "{{ merchant.name }}"
+width: 340
+data:
+  merchant: {name: Blacksmith}
+  balance: 12
+  items:
+    - {id: oak_sapling, material: oak_sapling, name: Oak sapling, price: 2}
+    - {id: lantern, material: lantern, name: Lantern, price: 5}
+    - {id: saddle, material: saddle, name: Saddle, price: 24}
+    - {id: compass, material: compass, name: Compass, price: 8}
+state:
+  quantity: 1
+body:
+  - row:
+      - text: "Balance: {{ balance }} emeralds"
+        grow: 1
+      - stepper: Quantity
+        bind: quantity
+        range: [1, 16]
+        width: 130
+  - grid: 2
+    children:
+      - repeat: items
+        as: item
+        template:
+          card:
+            - row:
+                - item: "{{ item.material }}"
+                  slot: true
+                - column:
+                    - text: "{{ item.name }}"
+                    - text: "{{ item.price * quantity }} emeralds"
+                      color: "{{ balance >= item.price * quantity ? 'success' : 'danger' }}"
+                  grow: 1
+                  gap: 0
+                - button: Buy
+                  enabled: "{{ balance >= item.price * quantity }}"
+                  on:
+                    click:
+                      emit: purchase
+                      args:
+                        item: "{{ item.id }}"
+                        quantity: "{{ quantity }}"
+  - text: You cannot afford everything here.
+    style: danger
+    visible: "{{ balance < 24 * quantity }}"
+actions:
+  - button: Close

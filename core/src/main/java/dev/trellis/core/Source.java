@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class Source {
     public static final int MAX_LENGTH = 1_000_000;
-    private static final int MAX_DEPTH = 100;
+    private static final int MAX_DEPTH = 200;
 
     public static final class ParseException extends RuntimeException {
         public final int line;
@@ -263,7 +263,9 @@ public final class Source {
                 p++;
                 String key = Values.text(k);
                 if (m.containsKey(key)) throw flowError("'" + key + "' is given twice");
-                m.put(key, flow(depth + 1), line);
+                skip();
+                boolean none = p < all.length() && (all.charAt(p) == ',' || all.charAt(p) == '}');
+                m.put(key, none ? null : flow(depth + 1), line);
                 comma('}');
             }
         }

@@ -1,0 +1,64 @@
+340x112
+text 0,3 111x10 #ffffff Balance: 12 emeralds
+text 210,3 47x10 #ffffff Quantity
+rect 284,0 16x16 #000000
+rect 285,1 14x14 #2b2b2b
+text 289,7 5x10 #8b8b8b 
+hit 304,3 16x10 1 Click to set exactly
+text 309,3 5x10 #ffffff 1
+hit 324,0 16x16 0
+rect 324,0 16x16 #000000
+rect 325,1 14x14 #aaaaaa
+rect 326,2 13x13 #565656
+rect 326,2 12x12 #6f6f6f
+text 329,5 5x10 #ffffff 
+rect 0,24 167x32 #3f3f3f
+rect 1,25 165x30 #262626
+rect 6,31 18x18 #000000
+rect 7,32 16x16 #8b8b8b
+icon 7,32 16x16 oak_sapling
+text 30,30 63x10 #ffffff Oak sapling
+text 30,40 57x10 #55ff55 2 emeralds
+hit 132,30 29x20 2
+rect 132,30 29x20 #000000
+rect 133,31 27x18 #aaaaaa
+rect 134,32 26x17 #565656
+rect 134,32 25x16 #6f6f6f
+text 138,35 17x10 #ffffff Buy
+rect 173,24 167x32 #3f3f3f
+rect 174,25 165x30 #262626
+rect 179,31 18x18 #000000
+rect 180,32 16x16 #8b8b8b
+icon 180,32 16x16 lantern
+text 203,30 41x10 #ffffff Lantern
+text 203,40 57x10 #55ff55 5 emeralds
+hit 305,30 29x20 3
+rect 305,30 29x20 #000000
+rect 306,31 27x18 #aaaaaa
+rect 307,32 26x17 #565656
+rect 307,32 25x16 #6f6f6f
+text 311,35 17x10 #ffffff Buy
+rect 0,62 167x32 #3f3f3f
+rect 1,63 165x30 #262626
+rect 6,69 18x18 #000000
+rect 7,70 16x16 #8b8b8b
+icon 7,70 16x16 saddle
+text 30,68 35x10 #ffffff Saddle
+text 30,78 63x10 #ff5555 24 emeralds
+rect 132,68 29x20 #000000
+rect 133,69 27x18 #2b2b2b
+text 138,73 17x10 #8b8b8b Buy
+rect 173,62 167x32 #3f3f3f
+rect 174,63 165x30 #262626
+rect 179,69 18x18 #000000
+rect 180,70 16x16 #8b8b8b
+icon 180,70 16x16 compass
+text 203,68 41x10 #ffffff Compass
+text 203,78 57x10 #55ff55 8 emeralds
+hit 305,68 29x20 4
+rect 305,68 29x20 #000000
+rect 306,69 27x18 #aaaaaa
+rect 307,70 26x17 #565656
+rect 307,70 25x16 #6f6f6f
+text 311,73 17x10 #ffffff Buy
+text 0,102 191x10 #ff5555 You cannot afford everything here.

@@ -1,0 +1,29 @@
+title: Profile
+width: 280
+draft: true
+body:
+  - input: Name
+    bind: name
+    placeholder: Your name
+    maxLength: 16
+  - textarea: About you
+    bind: about
+    placeholder: A few words
+    lines: 4
+  - slider: Age
+    bind: age
+    range: [0, 120]
+    default: 20
+  - if: "{{ name }}"
+    children:
+      - text: "Hello, {{ name }}!"
+        color: success
+    else:
+      - text: Give a name to save.
+        style: muted
+actions:
+  - button: Save
+    enabled: "{{ name }}"
+    submit: profile
+  - button: Cancel
+    cancel: true

@@ -105,7 +105,7 @@ public final class Font {
 
     /** A piece of text in one style; {@code color} is 0xRRGGBB. */
     public record Span(String text, int color, boolean bold, boolean italic) {
-        Span with(String t) { return new Span(t, color, bold, italic); }
+        public Span with(String t) { return new Span(t, color, bold, italic); }
     }
 
     public static int width(List<Span> line) {
@@ -153,7 +153,9 @@ public final class Font {
 
         void flush() {
             if (word.isEmpty()) return;
-            if (lineW + spaceW + wordW > max && lineW > 0) { end(); }
+            if (lineW + spaceW + wordW > max) {
+                if (lineW > 0) end(); else { spaces.clear(); spaceW = 0; }
+            }
             if (wordW > max) split();
             else {
                 for (Span s : spaces) add(s);
