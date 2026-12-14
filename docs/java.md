@@ -1,6 +1,6 @@
 # Java
 
-Compile against `Trellis-1.0.0.jar` and put `depend: [Trellis]` into your `plugin.yml`. Use everything from the
+Compile against `Trellis-1.0.1.jar` and put `depend: [Trellis]` into your `plugin.yml`. Use everything from the
 main thread. The public classes are in `dev.trellis.paper`, and the layout classes in `dev.trellis.core`.
 
 ```java
@@ -27,6 +27,10 @@ Data can be texts, numbers, booleans, lists, maps and `ItemStack`s. Numbers arri
 `openInWorld(player)` instead of `open(player)` places it in the world, in front of the player; `openInWorld(player, 0.3)` sets
 the size of a pixel (0.23 without it). `trellis.hasFonts(player)` says whether a player has the resource pack, so whether
 layouts look as designed.
+
+For a layout that belongs to a place, such as a waystone, `inWorldAt(location)` puts the middle of it there instead of three blocks
+in front of the player (it turns to them to start with), and `closeWhenLookedAway()` closes it half a second after they stop looking at
+it, or three seconds after it opened if they never did. Both go before `openInWorld`.
 
 In a `paper-plugin.yml`, the dependency is `Trellis: {load: BEFORE, required: true, join-classpath: true}` under
 `dependencies: server:`.

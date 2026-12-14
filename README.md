@@ -14,7 +14,7 @@ Skript or Java, or draw them in the browser studio.
 
 ## Five-minute start
 
-1. Put `Trellis-1.0.0.jar` into the server's `plugins` folder and start the server.
+1. Put `Trellis-1.0.1.jar` into the server's `plugins` folder and start the server.
 2. Players get the fonts as a resource pack. Trellis offers it on port **8127**, so open that port.
    With CraftEngine nothing has to be opened: the fonts go into its pack (run `/ce reload pack` once).
    Other ways are in [Server](docs/server.md#the-resource-pack).
@@ -64,7 +64,7 @@ Needs JDK 25, Gradle 9.3 and, for comparing the studio with the server, Node.js.
 
 ```sh
 gradle build             # everything, with all tests
-gradle :paper:jar        # paper/build/libs/Trellis-1.0.0.jar
+gradle :paper:jar        # paper/build/libs/Trellis-1.0.1.jar
 gradle :studio:page      # studio/build/trellis-studio.html, one file that works offline
 gradle :core:reference   # docs/components.md and schema/layout.schema.json
 node tools/studio-test.mjs <chromium>   # clicks through the built studio

@@ -45,6 +45,8 @@ final class Holograms {
     private static final int TURN_TICKS = 5, EDGE = 12;
     /** How far the slab behind a layout sticks out on each side, and how thick it is, in pixels. */
     private static final int RIM = 4, THICK = 6;
+    /** Ticks without looking at a layout after which one that was looked at closes, and one that never was. */
+    private static final int AWAY_SEEN = 10, AWAY_NEVER = 60;
     private static final int PADDING = 8, DISTANCE = 3, REACH = 8, BUTTON = 20;
 
     private record Part(org.bukkit.entity.Display display, Supplier<Transformation> place) {}
@@ -82,9 +84,12 @@ final class Holograms {
     final class Panel implements Display {
         private final Display dialog;
         private final float scale;
+        /** Where the middle goes, or null for in front of the player; and whether it closes when looked away from. */
+        private final Location where;
+        private final boolean dismiss;
         private boolean dialogOpen;
 
-        Panel(Display dialog, float scale) { this.dialog = dialog; this.scale = scale; }
+        Panel(Display dialog, float scale, Location where, boolean dismiss) { this.dialog = dialog; this.scale = scale; this.where = where; this.dismiss = dismiss; }
 
         @Override public void show(Player p, Frame f, Function<Object, String> keys, boolean plain) {
             if (plain) { // without the fonts there is nothing to see
@@ -97,18 +102,26 @@ final class Holograms {
             Hologram g = shown.get(p.getUniqueId());
             if (g == null || !g.at.getWorld().equals(p.getWorld()) || !g.slab.isValid()) {
                 remove(p.getUniqueId());
-                shown.put(p.getUniqueId(), g = new Hologram(p, scale));
+                shown.put(p.getUniqueId(), g = new Hologram(p, scale, where));
             }
+            g.dismiss = dismiss;
             g.draw(f, keys);
         }
 
-        @Override public void edit(Player p, Frame.Edit e, String title, Function<Object, String> keys) { dialog.edit(p, e, title, keys); dialogOpen = true; }
+        @Override public void edit(Player p, Frame.Edit e, String title, Function<Object, String> keys) { dialog.edit(p, e, title, keys); dialogOpen = true; busy(p, true); }
         @Override public void close(Player p) { closeDialog(p); remove(p.getUniqueId()); }
         @Override public Object tooltip(ItemStack item) { return dialog.tooltip(item); }
 
         private void closeDialog(Player p) {
             if (dialogOpen) dialog.close(p);
             dialogOpen = false;
+            busy(p, false);
+        }
+
+        /** While Minecraft's own input is open, the player isn't expected to look at the layout. */
+        private void busy(Player p, boolean on) {
+            Hologram g = shown.get(p.getUniqueId());
+            if (g != null) { g.busy = on; g.away = 0; }
         }
     }
 
@@ -128,6 +141,9 @@ final class Holograms {
         final Interaction catcher;
         long lastClick;
         boolean looking;
+        /** Closes when looked away from; whether it has been looked at; for how many ticks it hasn't been; and Minecraft's own input is open. */
+        boolean dismiss, seen, busy;
+        int away;
 
         Function<Object, String> keys;
         List<Prim> prims = List.of();
@@ -142,12 +158,18 @@ final class Holograms {
         int hold;
         String pending;
 
-        Hologram(Player p, float scale) {
+        Hologram(Player p, float scale, Location where) {
             this.scale = scale;
-            at = p.getEyeLocation();
-            at.setPitch(0);
-            at.add(at.getDirection().multiply(DISTANCE));
-            at.setYaw(at.getYaw() + 180);
+            if (where != null && where.getWorld().equals(p.getWorld())) {
+                at = where.clone();
+                at.setDirection(p.getEyeLocation().toVector().subtract(at.toVector())); // turned to the player
+                at.setPitch(0);
+            } else {
+                at = p.getEyeLocation();
+                at.setPitch(0);
+                at.add(at.getDirection().multiply(DISTANCE));
+                at.setYaw(at.getYaw() + 180);
+            }
             ground = p.getLocation().getY();
             level = at.getY();
             slab = at.getWorld().spawn(at, ItemDisplay.class, d -> {
@@ -400,6 +422,13 @@ final class Holograms {
                 && p.getWorld().rayTraceBlocks(eye, eye.getDirection(), Math.max(0.01, -ray[2] / ray[5] - 0.1), FluidCollisionMode.NEVER, true) == null;
             if (!on) target = null; // a block is in the way
         } else g.looking = false;
+        if (g.dismiss && !g.busy) {
+            if (g.looking) { g.seen = true; g.away = 0; }
+            else if (++g.away > (g.seen ? AWAY_SEEN : AWAY_NEVER)) {
+                LayoutView v = Trellis.get().view(p);
+                if (v != null) { v.close(); return; }
+            }
+        }
         g.catchClicks(on, eye);
 
         List<Prim.Hit> now = g.forward(target);
