@@ -75,9 +75,6 @@ public final class Font {
                 case 0x201C, 0x201D -> '"';
                 case 0x2013, 0x2212 -> '-';
                 case 0x2022 -> 0xB7;
-                case 0x1F419 -> SYMBOLS.get("octopus"); // emoji with a drawing of their own
-                case 0x25CB -> SYMBOLS.get("ring");
-                case 0x25D8 -> SYMBOLS.get("disc");
                 case 0x200B, 0x200D, 0xFE0F, '\r' -> -1;
                 default -> UNKNOWN;
             };
