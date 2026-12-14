@@ -45,9 +45,10 @@ the same time, each gets a layout of their own.
 | `text "…" with id "x"`, `button "Buy":` | Components, with more lines below them if needed |
 | `grid with 2 columns:` `range from 1 to 10` `at 10, 20` `bind to "x"` | Short forms |
 | `property "columnSpan" is 2` | Any property by its name in the reference |
+| `token "frameBlock" is "red_stained_glass"` | Changes a [theme token](components.md#theme-tokens) for this layout, such as the colors of the border |
 | `data "shop.name" is "…"` `value "x" starts as 5` | Data and starting values |
 | `when "points > 3":` … `otherwise:` | A condition that is checked again at every click, as in `{{ }}` |
-| `with argument "x" as 5` | Next to `click to emit "…"`: what the event carries |
+| `with argument "x" as 5` | Next to `click to emit "…"` what the event carries; next to `run function "…"` its macro arguments |
 | `click to close`, `go back`, `cancel`, `refresh`, `submit`, `emit "x"`, `open "my:layout"`, `toggle "x"`, `set "x" to 5`, `run player command "…"`, `run console command "…"`, `run function "…"` | Actions |
 
 An ordinary Skript `if` decides once, while the layout is built.
@@ -68,7 +69,17 @@ command /uigoods:
 ```
 
 `show layout "shop:merchant" to player` is enough when nothing has to be filled in. Add `on top` to let `go back`
-return to the layout before. Skript sorts the names in a list variable, so number them if order matters.
+return to the layout before. `if player has the layout fonts` says whether they have the resource pack; Bedrock players never do. Skript sorts the names in a list variable, so number them if order matters.
+
+Add `as a hologram`, or `as a hologram with scale 0.3`, to place it in the world in front of the player:
+
+```skript
+command /uiholo:
+    trigger:
+        load layout "shop:merchant" into {_ui}
+        set layout data "balance" of {_ui} to 12
+        show layout {_ui} to player as a hologram with scale 0.3
+```
 
 ## Events
 

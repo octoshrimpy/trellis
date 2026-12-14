@@ -17,6 +17,24 @@ final class Snbt {
         return v;
     }
 
+    /** The text form of a value. Unlike the game's own commands, it fits on one line whatever the value is. */
+    static String write(Object v) {
+        return switch (v) {
+            case null -> "\"\"";
+            case Map<?, ?> m -> { StringJoiner j = new StringJoiner(",", "{", "}"); m.forEach((k, x) -> j.add(quote(k.toString()) + ":" + write(x))); yield j.toString(); }
+            case Collection<?> c -> { StringJoiner j = new StringJoiner(",", "[", "]"); c.forEach(x -> j.add(write(x))); yield j.toString(); }
+            case Boolean b -> b.toString();
+            case Long l when l != l.intValue() -> l + "L";
+            case Long l -> l.toString();
+            case Double d when !d.isNaN() && !d.isInfinite() -> d + "d";
+            default -> quote(dev.trellis.core.Values.text(v));
+        };
+    }
+
+    private static String quote(String s) {
+        return '"' + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replaceAll("\\p{Cntrl}", "") + '"';
+    }
+
     private void skip() { while (p < s.length() && Character.isWhitespace(s.charAt(p))) p++; }
 
     private boolean eat(char c) { skip(); if (p < s.length() && s.charAt(p) == c) { p++; return true; } return false; }

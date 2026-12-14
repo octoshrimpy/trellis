@@ -86,18 +86,25 @@ public final class Encoder {
         return lines.get(i);
     }
 
-    public static Encoded encode(List<Prim> prims, int width, int height) { return encode(prims, width, height, -1, -1); }
+    public static Encoded encode(List<Prim> prims, int width, int height) { return encode(prims, width, height, -1, -1, null); }
 
-    /** @param border color of the frame around the layout, -1 for none */
-    public static Encoded encode(List<Prim> prims, int width, int height, int border, int background) {
+    /**
+     * @param border color of the frame around the layout, -1 for none
+     * @param block  texture the frame is made of, or null for a plain line
+     */
+    public static Encoded encode(List<Prim> prims, int width, int height, int border, int background, Icons.Layer block) {
         Encoder e = new Encoder();
-        int below = border < 0 ? 0 : 4; // keeps the frame's lower edge away from the content
-        e.line(Math.max(0, (Math.min(height, MAX_HEIGHT) + TOP + below + GRID - 1) / GRID - 1));
+        boolean glass = border >= 0 && block != null;
+        int below = border < 0 ? 0 : glass ? 6 : 4; // keeps the frame's lower edge away from the content
+        e.line(Math.max(glass ? 2 : 0, (Math.min(height, MAX_HEIGHT) + TOP + below + GRID - 1) / GRID - 1));
         if (border >= 0) {
             // the message ends 4 px below its last line
             int bottom = e.lines.size() * GRID - TOP + 4;
-            e.frame(-MARGIN, width + MARGIN, bottom, border);
-            e.frame(1 - MARGIN, width + MARGIN - 1, bottom - 1, background);
+            if (glass) e.glass(width, bottom, border, background, block);
+            else {
+                e.frame(-MARGIN, width + MARGIN, bottom, border);
+                e.frame(1 - MARGIN, width + MARGIN - 1, bottom - 1, background);
+            }
         }
         e.lines.get(e.lines.size() - 1).x = -REACH; // where its pen starts
         boolean[] hidden = hidden(prims);
@@ -245,11 +252,57 @@ public final class Encoder {
     static final int[] MIN = {0, 0, 0, 0, 1, 2, 3}, MAX = {7, 6, 6, 6, 6, 7, 7};
     static final char RECT = '', HIT = '';
 
-    /** A filled rectangle that starts above the first line, where only the 16 px high pieces can be drawn. */
+    /** A filled rectangle from (x, x) that starts above the first line, where only the 16 px high pieces can be drawn. */
     private void frame(int x, int to, int bottom, int color) {
         int c = Math.min(MAX[4], log(to - x)), pw = 1 << c;
         for (int at = x; at < to; at += pw) piece(Math.min(at, to - pw), x, (char) (RECT + 4 * 16 + c), pw, color, -1, null);
         fill(x, 0, to - x, bottom, color);
+    }
+
+    /** Size of a block in a frame, of which only the outer part shows, and the empty pixels between frame and layout. */
+    private static final int BLOCK = 16;
+    static final int GAP = 2;
+
+    /** The rows that blocks of a frame start in: one below the other from the top, and one at the lower edge. */
+    static java.util.SortedSet<Integer> blockRows() {
+        var out = new java.util.TreeSet<Integer>();
+        for (int y = TOP - MARGIN + 1; y < ROWS; y += BLOCK) out.add(y);
+        for (int n = 3; n <= (ROWS + 6 + GRID - 1) / GRID; n++) out.add(n * GRID + 4 - 1 - BLOCK);
+        return out;
+    }
+
+    /** A raised frame of see-through blocks: light from the top left, so lit edges there and dark ones opposite. */
+    private void glass(int width, int bottom, int border, int background, Icons.Layer block) {
+        int light = mix(border, 0xFFFFFF, 45), dark = mix(border, 0, 60), under = mix(border, 0, 45), out = 1 - MARGIN, right = width + MARGIN;
+        frame(-MARGIN, right, bottom, light);
+        frame(out, right, bottom, dark);
+        frame(out, right - 1, bottom - 1, under); // shines through
+        int x1 = right - 1 - BLOCK, y1 = bottom - 1 - BLOCK;
+        for (int y = out; ; y = Math.min(y + BLOCK, y1)) {
+            for (int x = out; ; x = y == out || y == y1 ? Math.min(x + BLOCK, x1) : x1) {
+                // the last ones lie on others, which must not shine through
+                if (x == x1 || y == y1) block(x, y, (char) (RECT + 4 * 16 + 4), under);
+                block(x, y, block.glyph(), block.tint());
+                if (x == x1) break;
+            }
+            if (y == y1) break;
+        }
+        int end = bottom - MARGIN + GAP;
+        frame(-GAP - 1, width + GAP + 1, end + 1, light);
+        frame(-GAP - 1, width + GAP, end, dark);
+        frame(-GAP, width + GAP, end, background);
+    }
+
+    private void block(int x, int y, char glyph, int color) {
+        Line l = line(0);
+        l.move(x);
+        l.draw(new Run("trellis:g" + (y + TOP), String.valueOf(glyph), color, false, false, false, -1, null), BLOCK + 1);
+    }
+
+    private static int mix(int a, int b, int percent) {
+        int out = 0;
+        for (int s = 0; s <= 16; s += 8) out |= ((a >> s & 255) * (100 - percent) + (b >> s & 255) * percent) / 100 << s;
+        return out;
     }
 
     private void rect(Prim.Rect r) {

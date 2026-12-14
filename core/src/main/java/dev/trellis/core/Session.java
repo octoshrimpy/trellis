@@ -176,7 +176,7 @@ public final class Session {
             switch (kind) {
                 case "set" -> Values.map(v).forEach((k, x) -> changed(control, k, env.deep(x), List.of(), env, out));
                 case "toggle" -> { String k = env.text(v); changed(control, k, !Values.truthy(get(k)), List.of(), env, out); }
-                case "emit" -> out.add(new Frame.Effect(Frame.Effect.Kind.EMIT, control, env.text(v), env.deep(a.get("args") == null ? Map.of() : a.get("args"))));
+                case "emit", "function" -> out.add(new Frame.Effect(Frame.Effect.Kind.valueOf(kind.toUpperCase()), control, env.text(v), env.deep(a.get("args") == null ? Map.of() : a.get("args"))));
                 case "submit" -> {
                     values.putAll(draft);
                     draft.clear();

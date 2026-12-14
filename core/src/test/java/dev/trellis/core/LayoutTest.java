@@ -215,6 +215,7 @@ class LayoutTest {
     private static int advance(Encoder.Run r, int c) {
         if (c >= 0xE000 && c <= 0xE019) return ((c >= 0xE010 ? -1 : 1) << (c & 15)) + (r.bold() ? 1 : 0);
         return switch (r.font().charAt(8)) {
+            case 'g' -> 17;
             case 'r' -> (1 << (c & 15)) + 1;
             case 't' -> Font.advance(c, r.bold());
             default -> ICONS.textures(r.font().charAt(8) == 'c').stream().filter(l -> l.glyph() == c).findFirst().orElseThrow().advance();
@@ -224,7 +225,7 @@ class LayoutTest {
     /** The frame has to lie on every pixel of the client's focus outline: one around (lines · 9 + 8) × (width + 20). */
     @Test void frameCoversTheFocusOutline() {
         for (int w : new int[] {40, 41, 320, 333, 1000}) for (int h : new int[] {1, 12, 100, 101, 107, Encoder.MAX_HEIGHT}) {
-            Encoder.Encoded e = Encoder.encode(List.of(), w, h, 0x112233, 0x445566);
+            Encoder.Encoded e = Encoder.encode(List.of(), w, h, 0x112233, 0x445566, null);
             int left = -NativeText.SLACK / 2, right = w + NativeText.SLACK / 2, top = -Encoder.TOP - 4, bottom = e.lines().size() * 9 - Encoder.TOP + 4, W = right - left, H = bottom - top;
             int[] got = new int[W * H];
             Decoder.replay(e, ICONS, new Decoder.Target() {
@@ -240,6 +241,84 @@ class LayoutTest {
                 assertEquals(i == 0 || j == 0 || i == W - 1 || j == H - 1 ? 0x112233 : 0x445566, got[j * W + i], w + "x" + h + " at " + i + "," + j);
             assertLinesStay(e);
             assertTrue(bottom >= Math.min(h, Encoder.MAX_HEIGHT) + 7);
+        }
+    }
+
+    /** A frame of blocks covers the same pixels, stays off the layout, and its last blocks don't shine through each other. */
+    @Test void blockFrames() {
+        Icons.Layer glass = ICONS.get("red_stained_glass").layers().get(0);
+        for (int w : new int[] {40, 41, 240, 333, 1000}) for (int h : new int[] {1, 12, 27, 100, 101, 107, Encoder.MAX_HEIGHT}) {
+            Encoder.Encoded e = Encoder.encode(List.of(), w, h, 0x808080, 0x445566, glass);
+            int left = -10, right = w + 10, top = -10, bottom = e.lines().size() * 9 - 2, W = right - left;
+            int[] got = new int[W * (bottom - top)], panes = new int[got.length];
+            Decoder.replay(e, ICONS, new Decoder.Target() {
+                void put(int x, int y, int a, int b, int c) {
+                    assertTrue(x >= left && y >= top && x + a <= right && y + b <= bottom, "outside the message");
+                    for (int j = y; j < y + b; j++) for (int i = x; i < x + a; i++) { int k = (j - top) * W + i - left; got[k] = c; panes[k] = c < 0 ? panes[k] + 1 : 0; }
+                }
+                public void rect(int x, int y, int a, int b, int c) { put(x, y, a, b, c); }
+                public void texture(Icons.Layer l, int x, int y, int tint) { assertEquals(glass, l); put(x, y, 16, 16, -1); }
+                public void glyph(Font.Glyph g, int x, int y, int c, boolean s, boolean b, boolean i) {}
+                public void hit(int x, int y, int a, int b, int action, Object t) {}
+            });
+            for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) {
+                int c = got[(y - top) * W + x - left], edge = Math.min(Math.min(x - left, right - 1 - x), Math.min(y - top, bottom - 1 - y));
+                String at = w + "x" + h + " at " + x + "," + y;
+                if (edge > 0 && edge < 7) { assertEquals(-1, c, at); assertEquals(1, panes[(y - top) * W + x - left], at); }
+                else if (edge > 7) assertEquals(0x445566, c, at);
+                else assertTrue(c == 0xB9B9B9 || c == 0x333333, at + " " + Integer.toHexString(c));
+            }
+            assertLinesStay(e);
+            assertTrue(bottom - 10 >= Math.min(h, Encoder.MAX_HEIGHT), w + "x" + h);
+        }
+        Problems p = new Problems("");
+        assertNotNull(new Session(Layout.parse("tokens: {frameBlock: 'minecraft:ice'}\nbody: []", p), () -> ICONS).render().block());
+        assertFalse(p.hasErrors());
+        assertTrue(new Session(Layout.parse("tokens: {frameBlock: dirt}\nbody: []", p), () -> ICONS).render().problems().toString().contains("frame block"));
+    }
+
+    /** Every icon of a server looks the same on its sheet as on its own, and there are far fewer textures. */
+    @Test void sheetsKeepEveryPixel() throws Exception {
+        Icons icons = new Icons();
+        Map<String, IconFinder.Image> pixels = new HashMap<>();
+        Random r = new Random(1);
+        int[][] sizes = {{16, 16, 1, 16}, {32, 32, 1, 16}, {16, 64, 4, 16}, {9, 20, 1, 20}, {256, 256, 1, 256}, {128, 128, 1, 16}};
+        for (int n = 0; n < 700; n++) {
+            int[] z = sizes[n < 680 ? n % 4 : n < 690 ? 5 : 4];
+            pixels.put("a:" + n + ".png", new IconFinder.Image(z[0], z[1], r.ints((long) z[0] * z[1]).toArray()));
+            icons.add("a:" + n, List.of(icons.layer("a:" + n + ".png", z[3] * z[0] * z[2] / z[1], z[3], z[2], 0xFFFFFF, 17, true)));
+        }
+        icons.add("a:gone", List.of(icons.layer("a:gone.png", 16, 16, 1, 0xFFFFFF, 17, true)));
+        Map<String, byte[]> pack = Pack.build(icons, Map.of(), pixels, false);
+        for (int y : new int[] {0, 8}) {
+            Map<Character, Map<String, Object>> where = new HashMap<>();
+            Map<Character, int[]> cell = new HashMap<>();
+            List<Object> all = Values.list(Values.map(Source.parse(new String(pack.get("assets/trellis/font/c" + y + ".json")).replace("\\u0000", " "))).get("providers"));
+            assertTrue(all.size() < 20, all.size() + " textures");
+            for (Object o : all) {
+                Map<String, Object> q = Values.map(o);
+                if (!"bitmap".equals(q.get("type"))) continue;
+                List<Object> rows = Values.list(q.get("chars"));
+                for (int j = 0; j < rows.size(); j++) for (int i = 0; i < rows.get(j).toString().length(); i++) {
+                    assertEquals(rows.get(0).toString().length(), rows.get(j).toString().length());
+                    char c = rows.get(j).toString().charAt(i);
+                    if (c != ' ') { assertNull(where.put(c, q)); cell.put(c, new int[] {i, j, rows.get(0).toString().length(), rows.size()}); }
+                }
+            }
+            for (Icons.Layer l : icons.textures(true)) {
+                Map<String, Object> q = where.get(l.glyph());
+                assertEquals(l.height(), ((Number) q.get("height")).intValue());
+                assertEquals(7 - y, ((Number) q.get("ascent")).intValue());
+                if (l.texture().equals("a:gone.png")) { assertEquals("a:gone.png", q.get("file")); continue; }
+                IconFinder.Image i = pixels.get(l.texture());
+                var sheet = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(pack.get("assets/trellis/textures/" + q.get("file").toString().substring(8))));
+                int[] at = cell.get(l.glyph());
+                int w = i.width(), h = i.height() / l.frames();
+                int sw = sheet.getWidth() / at[2], sh = sheet.getHeight() / at[3];
+                assertEquals(w * sh, h * sw, "same shape");
+                assertTrue(sh <= 2 * l.height() && (sh == h || h > 2 * l.height()), l.texture());
+                if (sh == h) assertArrayEquals(Arrays.copyOf(i.argb(), w * h), sheet.getRGB(at[0] * w, at[1] * h, w, h, null, 0, w), l.texture());
+            }
         }
     }
 

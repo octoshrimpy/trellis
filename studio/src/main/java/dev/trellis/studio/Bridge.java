@@ -84,7 +84,7 @@ public final class Bridge {
         for (Font.Glyph g : Font.glyphs()) { List<Object> rows = new ArrayList<>(); for (int r : g.rows()) rows.add((long) r); font.add(List.of((long) g.codepoint(), rows)); }
         for (String s : Font.symbolNames()) symbols.add(s);
         return Writer.json(map("components", comps, "shared", props(Components.SHARED.values()), "layout", props(Components.LAYOUT.values()), "actions", Components.ACTIONS,
-            "tokens", Theme.VANILLA.tokens, "styles", new ArrayList<>(Theme.VANILLA.styles.keySet()), "font", font, "symbols", symbols, "space", (long) Font.SPACE, "maxHeight", (long) Encoder.MAX_HEIGHT));
+            "tokens", Theme.VANILLA.tokens, "frameBlocks", Theme.BLOCKS, "styles", new ArrayList<>(Theme.VANILLA.styles.keySet()), "font", font, "symbols", symbols, "space", (long) Font.SPACE, "maxHeight", (long) Encoder.MAX_HEIGHT));
     }
 
     @JSExport

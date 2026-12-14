@@ -89,7 +89,7 @@ public final class Reference {
             if (!c.props().isEmpty()) { b.append("\n"); table(b, c.props().values(), c.main()); }
         }
         b.append("\n## Theme tokens\n\nColors unless marked. Use a color token by name anywhere a color is expected.\n\n| Token | Vanilla theme |\n|---|---|\n");
-        Theme.VANILLA.tokens.forEach((k, v) -> b.append("| `").append(k).append("` | ").append(v instanceof String ? "`" + v + "`" : v + (v instanceof Boolean ? "" : k.equals("controlWidth") ? " %" : " px")).append(" |\n"));
+        Theme.VANILLA.tokens.forEach((k, v) -> b.append("| `").append(k).append("` | ").append(k.equals("frameBlock") ? "`none`, or " + String.join(", ", Theme.BLOCKS.subList(1, Theme.BLOCKS.size()).stream().map(s -> "`" + s + "`").toList()) : v instanceof String ? "`" + v + "`" : v + (v instanceof Boolean ? "" : k.equals("controlWidth") ? " %" : " px")).append(" |\n"));
         b.append("\nNamed styles of the vanilla theme: ").append(String.join(", ", Theme.VANILLA.styles.keySet().stream().map(s -> "`" + s + "`").toList())).append(".\n\nSymbols: ")
             .append(String.join(", ", Components.get("symbol").props().get("symbol").choices().stream().map(s -> "`" + s + "`").toList())).append(".\n");
         Files.writeString(root.resolve("docs/components.md"), b.toString());

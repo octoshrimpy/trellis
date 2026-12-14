@@ -3,6 +3,7 @@ package dev.trellis.paper.skript;
 import ch.njol.skript.Skript;
 import ch.njol.skript.classes.Changer.ChangeMode;
 import ch.njol.skript.classes.ClassInfo;
+import ch.njol.skript.conditions.base.PropertyCondition;
 import ch.njol.skript.classes.Parser;
 import ch.njol.skript.lang.*;
 import ch.njol.skript.lang.SkriptParser.ParseResult;
@@ -39,6 +40,7 @@ public final class Syntax {
         SyntaxRegistry r = addon.syntaxRegistry();
         r.register(SyntaxRegistry.SECTION, SyntaxInfo.builder(SecElement.class).supplier(SecElement::new).addPatterns(SecElement.PATTERNS).build());
         r.register(SyntaxRegistry.EFFECT, SyntaxInfo.builder(EffLayout.class).supplier(EffLayout::new).addPatterns(EffLayout.PATTERNS).build());
+        r.register(SyntaxRegistry.CONDITION, PropertyCondition.infoBuilder(CondFonts.class, PropertyCondition.PropertyType.HAVE, "[the] layout fonts", "players").supplier(CondFonts::new).build());
         expression(r, ExprLast.class, LayoutDraft.class, ExprLast::new, ExprLast.PATTERN);
         expression(r, ExprValue.class, Object.class, ExprValue::new, ExprValue.PATTERNS);
         expression(r, ExprDetail.class, Object.class, ExprDetail::new, ExprDetail.PATTERNS);
@@ -53,11 +55,17 @@ public final class Syntax {
         r.register(SyntaxRegistry.EXPRESSION, DefaultSyntaxInfos.Expression.builder(c, type).supplier(make).addPatterns(patterns).build());
     }
 
+    /** Whether players see layouts as designed; scripts can show something else to the others. */
+    public static final class CondFonts extends PropertyCondition<Player> {
+        @Override public boolean check(Player p) { return Trellis.get() != null && Trellis.get().hasFonts(p); }
+        @Override protected String getPropertyName() { return "layout fonts"; }
+    }
+
     /** Shows, loads, fills, refreshes and closes layouts. */
     public static final class EffLayout extends Effect {
         static final String[] PATTERNS = {
-            "(show|open) [the] layout %string/trellislayout% (to|for) %players% [top:on top [of the current (one|layout)]]",
-            "(show|open) %trellislayout% (to|for) %players% [top:on top [of the current (one|layout)]]",
+            "(show|open) [the] layout %string/trellislayout% (to|for) %players% [top:on top [of the current (one|layout)]|world:as [a] hologram [(with|at) scale %-number%]]",
+            "(show|open) %trellislayout% (to|for) %players% [top:on top [of the current (one|layout)]|world:as [a] hologram [(with|at) scale %-number%]]",
             "load [the] layout %string% [into %-~object%]",
             "set layout data %string% of %trellislayouts/players% to %objects%",
             "close [the] layout (of|for) %players%",
@@ -65,7 +73,7 @@ public final class Syntax {
             "go back in [the] layout of %players%",
         };
         private int pattern;
-        private boolean top;
+        private boolean top, world;
         private Expression<?>[] e;
 
         @Override
@@ -73,6 +81,7 @@ public final class Syntax {
             this.pattern = pattern;
             this.e = e.clone();
             top = r.hasTag("top");
+            world = r.hasTag("world");
             if (pattern == 3) {
                 this.e[2] = LiteralUtils.defendExpression(e[2]);
                 return LiteralUtils.canInitSafely(this.e[2]);
@@ -90,7 +99,10 @@ public final class Syntax {
                         if (d == null) { error("There is no layout to show"); return; }
                         for (Object p : e[1].getArray(event)) {
                             LayoutView v = Convert.view((Player) p);
-                            if (top && v != null) v.open(d); else d.open((Player) p);
+                            if (top && v != null) v.open(d);
+                            else if (!world) d.open((Player) p);
+                            else if (e[2] == null) d.openInWorld((Player) p);
+                            else if (e[2].getSingle(event) instanceof Number n) d.openInWorld((Player) p, n.doubleValue());
                         }
                     }
                     case 2 -> {

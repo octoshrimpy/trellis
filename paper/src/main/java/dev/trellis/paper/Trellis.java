@@ -39,6 +39,7 @@ public final class Trellis {
     private final SecureRandom random = new SecureRandom();
     Library library = new Library();
     Icons icons;
+    final Holograms holograms = new Holograms();
     /** Whether a player's client has the fonts. */
     java.util.function.Predicate<Player> hasPack = p -> true;
 
@@ -62,6 +63,14 @@ public final class Trellis {
 
     /** Adds a layout under an id, such as {@code shop:main}. Files with the same id win. */
     public void registerLayout(String id, Layout layout) { addedLayouts.put(checkId(id), layout); }
+
+    /** Adds a layout from the text of a JSON or YAML file. @throws IllegalArgumentException with every mistake in it */
+    public void registerLayout(String id, String text) {
+        Problems p = new Problems(checkId(id));
+        Layout l = Layout.parse(text, p);
+        if (p.hasErrors()) throw new IllegalArgumentException(p.list().toString());
+        registerLayout(id, l);
+    }
 
     /** Adds a reusable component, from the same map a file would hold: {@code params} and {@code body}. */
     public void registerComponent(String id, Map<String, Object> definition) {
@@ -105,6 +114,9 @@ public final class Trellis {
 
     /** A layout made in code, for example with {@link Element}. {@code id} is what events report. */
     public LayoutDraft layout(String id, Layout layout) { return new LayoutDraft(this, id, layout); }
+
+    /** Whether this player sees drawn layouts. Without the fonts they get Minecraft's own buttons, and nothing in the world. */
+    public boolean hasFonts(Player player) { return hasPack.test(player); }
 
     /** The layout a player has open, or null. */
     public LayoutView view(Player player) { return views.get(player.getUniqueId()); }
@@ -284,7 +296,7 @@ public final class Trellis {
                 case EDIT -> { }
                 case COMMAND -> command(v, e.name());
                 case CONSOLE -> console(v, e.name());
-                case FUNCTION -> function(v, e.name());
+                case FUNCTION -> function(v, e.name(), Values.map(e.value()));
             }
         }
     }
@@ -313,9 +325,9 @@ public final class Trellis {
         else denied(v, "console", c, "commands.console");
     }
 
-    private void function(LayoutView v, String id) {
+    private void function(LayoutView v, String id, Map<String, Object> args) {
         if (!id.matches("[a-z0-9_.-]+:[a-z0-9_./-]+") || !settings.function(id)) { denied(v, "function", id, "commands.functions"); return; }
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "execute as " + v.player.getUniqueId() + " at @s run function " + id);
+        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "execute as " + v.player.getUniqueId() + " at @s run function " + id + (args.isEmpty() ? "" : " " + Snbt.write(args)));
     }
 
     private void denied(LayoutView v, String kind, String what, String setting) {

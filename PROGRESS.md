@@ -12,6 +12,8 @@
 - Phase 7: load test, documentation, examples, clean build.
 - Experiment: layouts in the world (`/layout hologram`), with the same sessions, checks and events as dialogs.
 
+- Frames made of stained glass or another see-through block (`frameBlock`), with lit and dark edges.
+
 ## Remaining
 - The points marked *open* in `docs/acceptance.md`, in a real client.
 - Publishing: nothing was pushed or released.
@@ -39,10 +41,16 @@
   moment adds a line, and the outline ends 9 px too low (seen on the test server). The last line is longer to prevent it.
 - `after_action: none` is only allowed with `pause: false`.
 - CraftEngine's pack can only be read after it was made, so new icons need a second build.
+- The client keeps about 20 KB of heap for every bitmap provider of every font, used or not. With 1,600 items of a server's own and nine
+  fonts for icons that was 650 MB, so those icons share sheets. Vanilla icons can't, as that would ship
+  Mojang's textures, so only those that layouts ask for are in the pack (`cache/icons.txt`, `pack.icons`); their glyphs never change.
 - 400 separate buttons: about 0.1 s to draw on the development machine, 0.7 MB of text.
 - Text displays put lines 10 px apart, not 9, and characters at the same depth flicker. So overlapping parts go on sheets of their own.
 - The client always picks an interaction entity that its player is inside of. One around the head catches clicks without lag.
 - An entity's turn reaches the client before its other changes of the same tick.
+
+- Commands from `plugin.yml` don't exist yet when the server reads functions, so a function with `/layout` didn't load. That is why
+  the command is registered by the bootstrapper of a `paper-plugin.yml`.
 
 ## Known limitations
 See `docs/limitations.md`.
@@ -54,7 +62,10 @@ See `docs/limitations.md`.
 - `tools/studio-test.mjs`: the built studio in headless Chromium, including import, export, undo and bad files; no requests to anywhere.
 - In a 26.3 client, with the proof of concept: metrics, positions, layers, item pictures, click areas, tooltips.
 
+- On a real server, with players without a client: `/layout` in datapack functions (also as an advancement reward of a player without
+  permissions), functions with arguments, layouts in the world from a function and from Skript, next to CraftEngine and Skript.
+
 ## Tests that could not be performed
 - The finished plugin loads on a real Paper server with all examples, and dialogs were opened and clicked there. Not confirmed yet: scroll
-  position after a redraw, native input, a declined pack, CraftEngine, command storage, and the frame over the focus outline.
+  position after a redraw, native input, a declined pack, command storage, and the frame over the focus outline.
 - Browsers other than Chromium.

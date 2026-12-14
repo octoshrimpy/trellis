@@ -19,6 +19,7 @@ Setup: Paper 26.3, the plugin, Skript for part 4, `examples/datapack` in `datapa
 ## 2. Controls (`trellis:settings`)
 
 - [ ] open: every control reacts where it is drawn; a click doesn't close the dialog or flicker badly
+- [ ] open: `tokens: {frameBlock: red_stained_glass}` shows panes all around, see-through, without gaps or darker spots where the last ones meet
 - [ ] open: no white outline blinks around the layout after a click; the frame stays as it is
 - [ ] open: where the scroll position and the keyboard focus are after a click in a scrolled dialog
 - [ ] open: clicking the text field opens Minecraft's own field; Done and Cancel both return with all other values kept

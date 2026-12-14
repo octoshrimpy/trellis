@@ -247,7 +247,7 @@ function drawProps() {
   } else {
     const tokens = t.tokens ?? {};
     out.push(el('h2', { textContent: file.id }), el('p', { textContent: 'A theme: tokens change the looks of everything, styles are used by name. A style named like a component applies to all of them.' }));
-    for (const [k, def] of Object.entries(INFO.tokens)) out.push(field({ name: k, kind: typeof def === 'number' ? 'INT' : typeof def === 'boolean' ? 'BOOL' : 'COLOR', def, doc: 'Theme token' }, tokens[k],
+    for (const [k, def] of Object.entries(INFO.tokens)) out.push(field({ name: k, kind: typeof def === 'number' ? 'INT' : typeof def === 'boolean' ? 'BOOL' : k === 'frameBlock' ? 'ENUM' : 'COLOR', choices: k === 'frameBlock' ? INFO.frameBlocks : undefined, def, doc: 'Theme token' }, tokens[k],
       v => change(() => { const m = t.tokens ??= {}; if (v === undefined) delete m[k]; else m[k] = v; })));
     out.push(field({ name: 'styles', kind: 'ANY', doc: 'Named styles: a map of names to properties.' }, t.styles, setter(t, 'styles')));
   }
@@ -270,7 +270,7 @@ function actions(n, name) {
     });
     rows.push(el('div', { className: 'prop' + (now ? ' set' : '') }, el('label', { textContent: 'on click', title: INFO.actions[now] ?? '' }), el('div', { className: 'in' }, s)));
     if (now && n.on.click[0][now] !== true) rows.push(field({ name: now, kind: now === 'set' ? 'ANY' : 'KEY', doc: INFO.actions[now] }, n.on.click[0][now], v => change(() => { n.on.click[0][now] = v ?? ''; })));
-    if (now === 'emit') rows.push(field({ name: 'args', kind: 'ANY', doc: 'What the event carries, as a map.' }, n.on.click[0].args, v => change(() => { if (v === undefined) delete n.on.click[0].args; else n.on.click[0].args = v; })));
+    if (now === 'emit' || now === 'function') rows.push(field({ name: 'args', kind: 'ANY', doc: now === 'emit' ? 'What the event carries, as a map.' : 'Macro arguments of the function, as a map.' }, n.on.click[0].args, v => change(() => { if (v === undefined) delete n.on.click[0].args; else n.on.click[0].args = v; })));
   }
   rows.push(field(on, n.on, v => change(() => { if (v === undefined) delete n.on; else { const r = JSON.parse(T.read(JSON.stringify({ body: [{ [name]: n[name], on: v }] }), 'layout')); if (r.problems.length) { say(r.problems[0].message); return; } n.on = r.value.body[0].on; } })));
   return group('Actions', rows, opened.Actions ?? Boolean(n.on || name === 'button'));
@@ -737,7 +737,7 @@ addEventListener('keydown', e => {
 // ---- start ----
 look((() => { try { return localStorage.getItem('trellis-look'); } catch { return null; } })() ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 iconList();
-$('colors').append(...[...Object.keys(INFO.tokens).filter(k => typeof INFO.tokens[k] === 'string'), 'white', 'gray', 'dark_gray', 'black', 'yellow', 'gold', 'green', 'dark_green', 'aqua', 'dark_aqua', 'blue', 'red', 'dark_red', 'light_purple', 'dark_purple'].map(c => el('option', { value: c })));
+$('colors').append(...[...Object.keys(INFO.tokens).filter(k => typeof INFO.tokens[k] === 'string' && k !== 'frameBlock'), 'white', 'gray', 'dark_gray', 'black', 'yellow', 'gold', 'green', 'dark_green', 'aqua', 'dark_aqua', 'blue', 'red', 'dark_red', 'light_purple', 'dark_purple'].map(c => el('option', { value: c })));
 $('styles').append(...INFO.styles.map(s => el('option', { value: s })));
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem('trellis-project')); } catch { /* nothing usable */ }

@@ -13,6 +13,8 @@ final class Library {
     final Map<String, Entry> layouts = new TreeMap<>();
     final Map<String, Layout.Template> components = new TreeMap<>();
     final Map<String, Theme> themes = new TreeMap<>();
+    /** Every word in the files, some of which are ids of icons. */
+    final Set<String> words = new HashSet<>();
     /** Mistakes in components and themes, and files that could not be read. */
     final List<String> problems = new ArrayList<>();
 
@@ -32,6 +34,7 @@ final class Library {
         winners.forEach((key, w) -> {
             String kind = key.substring(0, key.indexOf(' ')), id = key.substring(key.indexOf(' ') + 1);
             Problems p = new Problems((String) w[1]);
+            for (String word : ((String) w[2]).split("[^a-z0-9_:/]+")) out.words.add(word.replaceFirst("^minecraft:", ""));
             try {
                 Object source = Source.parse((String) w[2]);
                 switch (kind) {

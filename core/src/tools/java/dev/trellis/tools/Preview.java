@@ -35,8 +35,16 @@ public final class Preview {
             for (int a = 0; a < l.width(); a++) for (int b = 0; b < l.height(); b++) {
                 if (i == null) { dot(x + a, y + b, 0x7F7F7F); continue; }
                 int p = i.argb()[b * i.width() / l.width() * i.width() + a * i.width() / l.width()];
-                if (p >>> 24 > 25) dot(x + a, y + b, mul(p >> 16, tint >> 16) << 16 | mul(p >> 8, tint >> 8) << 8 | mul(p, tint));
+                if (p >>> 24 > 25) blend(x + a, y + b, mul(p >> 16, tint >> 16) << 16 | mul(p >> 8, tint >> 8) << 8 | mul(p, tint), p >>> 24);
             }
+        }
+
+        /** Glass lets what is below shine through. */
+        void blend(int x, int y, int c, int alpha) {
+            if (x + ox < 0 || y + oy < 0 || x + ox >= img.getWidth() || y + oy >= img.getHeight()) return;
+            int b = img.getRGB(x + ox, y + oy), out = 0;
+            for (int s = 0; s <= 16; s += 8) out |= ((c >> s & 255) * alpha + (b >> s & 255) * (255 - alpha)) / 255 << s;
+            dot(x, y, out);
         }
 
         private static int mul(int a, int b) { return (a & 255) * (b & 255) / 255; }

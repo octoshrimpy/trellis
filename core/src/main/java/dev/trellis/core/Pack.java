@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +19,17 @@ public final class Pack {
     /** Data pack format of Minecraft 26.3. */
     public static final int DATA_FORMAT = 121;
 
-    /** @param meta whether to add pack.mcmeta (not wanted when another pack takes these files in) */
-    public static Map<String, byte[]> build(Icons icons, Map<String, byte[]> customTextures, boolean meta) {
+    /** A texture and the glyphs on it. */
+    private record Sheet(String texture, int height, String glyphs) {}
+
+    public static Map<String, byte[]> build(Icons icons, Map<String, byte[]> customTextures, boolean meta) { return build(icons, customTextures, Map.of(), meta); }
+
+    /**
+     * @param pixels textures of the server's own icons, by {@link Icons.Layer#texture}. These are drawn on shared sheets:
+     *               the client keeps about 20 KB for every texture of every font, however small it is
+     * @param meta   whether to add pack.mcmeta (not wanted when another pack takes these files in)
+     */
+    public static Map<String, byte[]> build(Icons icons, Map<String, byte[]> customTextures, Map<String, IconFinder.Image> pixels, boolean meta) {
         Map<String, byte[]> out = new LinkedHashMap<>();
         if (meta) out.put("pack.mcmeta", utf8("{\"pack\":{\"description\":\"Trellis dialog fonts\",\"min_format\":" + FORMAT + ",\"max_format\":" + FORMAT + ",\"pack_format\":" + FORMAT + "}}"));
         out.putAll(customTextures);
@@ -41,7 +51,7 @@ public final class Pack {
         shapes.add(shape(out, "hit8", 3, 3, 3, 7, Encoder.HIT, 1));
         shapes.add(shape(out, "hit32", 5, 5, 5, 7, Encoder.HIT + 16, 1));
         // the upper edge of the frame, above the first line; see Encoder.MARGIN
-        for (int y : new int[] {Encoder.TOP - Encoder.MARGIN, Encoder.TOP - Encoder.MARGIN + 1})
+        for (int y : new int[] {Encoder.TOP - Encoder.MARGIN, Encoder.TOP - Encoder.MARGIN + 1, Encoder.TOP - Encoder.GAP - 1, Encoder.TOP - Encoder.GAP})
             font(out, "r" + y, List.of(spaces, bitmap(shapes.get(4)[0], Integer.parseInt(shapes.get(4)[1]), 7 - y, shapes.get(4)[2])));
         for (int y = Encoder.TOP; y < Encoder.ROWS; y++) {
             List<String> p = new ArrayList<>(List.of(spaces));
@@ -49,24 +59,92 @@ public final class Pack {
             font(out, "r" + y, p);
         }
 
+        // frames made of a block
+        for (int y : Encoder.blockRows()) {
+            List<String> p = new ArrayList<>(List.of(spaces, bitmap(shapes.get(4)[0], Integer.parseInt(shapes.get(4)[1]), 7 - y, shapes.get(4)[2])));
+            for (Icons.Layer l : blocks(icons)) p.add(bitmap(l.texture(), l.height(), 7 - y, glyphs(l)));
+            font(out, "g" + y, p);
+        }
+
+        List<Sheet> vanilla = sheets(out, icons.textures(false), Map.of()), custom = sheets(out, icons.textures(true), pixels);
         String chars = textSheet(out);
         for (int y = 0; y < Encoder.GRID; y++) {
             font(out, "t" + y, List.of(spaces, "{\"type\":\"space\",\"advances\":{\" \":" + Font.SPACE + "}}", bitmap("trellis:font/text.png", Font.CELL, 7 - y, chars)));
-            icons(out, "i" + y, spaces, icons.textures(false), y);
-            icons(out, "c" + y, spaces, icons.textures(true), y);
+            icons(out, "i" + y, spaces, vanilla, y);
+            icons(out, "c" + y, spaces, custom, y);
         }
         return out;
     }
 
-    private static void icons(Map<String, byte[]> out, String name, String spaces, Collection<Icons.Layer> layers, int y) {
-        if (layers.isEmpty()) return;
+    private static void icons(Map<String, byte[]> out, String name, String spaces, List<Sheet> sheets, int y) {
+        if (sheets.isEmpty()) return;
         List<String> p = new ArrayList<>(List.of(spaces));
-        for (Icons.Layer l : layers) {
-            StringBuilder c = new StringBuilder("\"" + escapeRaw(l.glyph()) + "\"");
-            for (int f = 1; f < l.frames(); f++) c.append(",\"\\u0000\"");
-            p.add(bitmap(l.texture(), l.height(), 7 - y, c.toString()));
-        }
+        for (Sheet s : sheets) p.add(bitmap(s.texture, s.height, 7 - y, s.glyphs));
         font(out, name, p);
+    }
+
+    /** Most texture pixels for one pixel of an icon. Every text row has its own copy of the sheets, so large ones cost players memory. */
+    static final int DETAIL = 2;
+
+    /** The first frame, made smaller by whole steps when it has more than {@link #DETAIL}. */
+    private static IconFinder.Image shrink(IconFinder.Image i, Icons.Layer l) {
+        int w = i.width(), h = i.height() / l.frames(), n = 1;
+        while (h / n > l.height() * DETAIL && w % (n * 2) == 0 && h % (n * 2) == 0) n *= 2;
+        if (n == 1) return new IconFinder.Image(w, h, i.argb());
+        int[] out = new int[w / n * (h / n)];
+        for (int y = 0; y < h / n; y++) for (int x = 0; x < w / n; x++) {
+            long a = 0, red = 0, green = 0, blue = 0;
+            for (int b = 0; b < n; b++) for (int c = 0; c < n; c++) {
+                int p = i.argb()[(y * n + b) * w + x * n + c], o = p >>> 24;
+                a += o; red += (long) o * (p >> 16 & 255); green += (long) o * (p >> 8 & 255); blue += (long) o * (p & 255);
+            }
+            // a pixel that was there at all stays, so that the icon is as wide as its listed advance
+            if (a > 0) out[y * (w / n) + x] = (int) Math.max(1, a / (n * n)) << 24 | (int) (red / a) << 16 | (int) (green / a) << 8 | (int) (blue / a);
+        }
+        return new IconFinder.Image(w / n, h / n, out);
+    }
+
+    /** Puts textures of the same size on sheets of up to 256; those without pixels are used where they are. */
+    private static List<Sheet> sheets(Map<String, byte[]> out, Collection<Icons.Layer> layers, Map<String, IconFinder.Image> pixels) {
+        List<Sheet> all = new ArrayList<>();
+        Map<List<Integer>, List<Icons.Layer>> sizes = new LinkedHashMap<>();
+        Map<String, IconFinder.Image> small = new HashMap<>();
+        for (Icons.Layer l : layers) {
+            IconFinder.Image i = pixels.get(l.texture());
+            // the pack may have changed since the icons were listed
+            if (i != null && i.height() % l.frames() == 0) i = shrink(i, l);
+            else i = null;
+            if (i == null || i.width() > 256 || i.height() > 256) { all.add(new Sheet(l.texture(), l.height(), glyphs(l))); continue; }
+            small.put(l.texture(), i);
+            sizes.computeIfAbsent(List.of(i.width(), i.height(), l.height()), k -> new ArrayList<>()).add(l);
+        }
+        int n = 0;
+        for (var e : sizes.entrySet()) {
+            int cw = e.getKey().get(0), ch = e.getKey().get(1), cols = Math.min(16, 1024 / cw), most = cols * Math.min(16, 1024 / ch);
+            for (int from = 0; from < e.getValue().size(); from += most) {
+                List<Icons.Layer> part = e.getValue().subList(from, Math.min(from + most, e.getValue().size()));
+                int wide = Math.min(cols, part.size()), rows = (part.size() + wide - 1) / wide;
+                int[] px = new int[wide * cw * rows * ch];
+                StringBuilder chars = new StringBuilder("\"");
+                for (int i = 0; i < wide * rows; i++) {
+                    if (i > 0 && i % wide == 0) chars.append("\",\"");
+                    if (i >= part.size()) { chars.append("\\u0000"); continue; }
+                    chars.append(escapeRaw(part.get(i).glyph()));
+                    int[] argb = small.get(part.get(i).texture()).argb();
+                    for (int y = 0; y < ch; y++) System.arraycopy(argb, y * cw, px, (i / wide * ch + y) * wide * cw + i % wide * cw, cw);
+                }
+                String name = "font/icons" + n++ + ".png";
+                out.put("assets/trellis/textures/" + name, png(px, wide * cw, rows * ch));
+                all.add(new Sheet("trellis:" + name, e.getKey().get(2), chars.append('"').toString()));
+            }
+        }
+        return all;
+    }
+
+    private static String glyphs(Icons.Layer l) { return "\"" + escapeRaw(l.glyph()) + "\"" + ",\"\\u0000\"".repeat(l.frames() - 1); }
+
+    private static List<Icons.Layer> blocks(Icons icons) {
+        return Theme.BLOCKS.stream().map(icons::get).filter(java.util.Objects::nonNull).map(i -> i.layers().get(0)).toList();
     }
 
     private static String[] shape(Map<String, byte[]> out, String name, int k, int scale, int min, int max, int first, int alpha) {

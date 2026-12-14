@@ -51,12 +51,12 @@ Made a mistake? `/layout validate` names the file, the line and the likely fix.
 - [Writing layouts](docs/layouts.md): layout properties, values, data, events, themes, reusable components
 - [Component reference](docs/components.md): every component, property, action and theme token
 - [Server](docs/server.md): commands, permissions, config, resource pack, CraftEngine, datapacks, troubleshooting
-- [Skript](docs/skript.md) and [Java](docs/java.md)
+- For developers: [Datapacks](docs/datapacks.md), [Skript](docs/skript.md) and [Java](docs/java.md)
 - [Studio](docs/studio.md): the visual editor, and what each export can do
 - [Limitations](docs/limitations.md)
 - [Acceptance checklist](docs/acceptance.md): what to look at in the game before relying on a new version
 
-Examples: [layouts](examples), a [datapack](examples/datapack), and [Skript](examples/skript).
+Examples: [layouts](examples), a [datapack](examples/datapack), and [Skript](examples/skript/README.md), with a guide to borders.
 
 ## Building
 

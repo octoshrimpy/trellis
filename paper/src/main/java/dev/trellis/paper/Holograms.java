@@ -32,6 +32,8 @@ import org.joml.Vector3f;
 final class Holograms {
     /** Blocks per pixel of a text display, and between two sheets. */
     private static final float PIXEL = 0.025f, GAP = 0.004f;
+    /** The size layouts have when nothing else is asked for. */
+    static final double SCALE = 0.23;
     /** How far a button comes forward, in blocks at scale 1, and how many ticks that takes. */
     private static final float POP = 0.134f;
     private static final int POP_TICKS = 3;

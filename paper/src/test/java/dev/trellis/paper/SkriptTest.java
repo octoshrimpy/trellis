@@ -216,6 +216,8 @@ class SkriptTest {
                 show layout "shop:merchant" to player
                 load layout "shop:merchant"
                 show last loaded layout to player
+                player has the layout fonts
+                player doesn't have layout fonts
             """));
         view(p).back();
         assertEquals("e:one", view(p).id());
@@ -289,13 +291,31 @@ class SkriptTest {
             assertEquals(List.of(), load(m.group(1).replaceAll("command /(\\w+):\n    trigger:", "on player world change:\n    name of player is \"$1\"\n    if 1 is 1:")), m.group(1));
             n++;
         }
-        assertEquals(2, n);
-        for (String c : List.of("uihello", "uigoods")) {
+        assertEquals(3, n);
+        for (String c : List.of("uihello", "uigoods")) { // not uiholo: MockBukkit has no display entities
             PlayerMock p = server.addPlayer(c);
             p.getInventory().addItem(new ItemStack(Material.APPLE, 3));
             server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerChangedWorldEvent(p, p.getWorld()));
             assertEquals(List.of(), view(p).page.session.frame().problems(), c);
         }
+    }
+
+    @Test void scriptsInTheGuide() throws Exception {
+        var m = java.util.regex.Pattern.compile("```skript\\n([\\s\\S]*?)```").matcher(Files.readString(root.resolve("examples/skript/README.md")));
+        while (m.find()) assertEquals(List.of(), load(m.group(1).replaceAll("command /(\\w+):\n    trigger:", "on player world change:\n    name of player is \"$1\"\n    if 1 is 1:")), m.group(1));
+        for (String c : List.of("plainborder", "glassborder", "hellocard")) {
+            PlayerMock p = server.addPlayer(c);
+            server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerChangedWorldEvent(p, p.getWorld()));
+            Frame f = view(p).page.session.frame();
+            assertEquals(List.of(), f.problems(), c);
+            assertEquals(c.equals("plainborder") ? 0xFFAA00 : c.equals("glassborder") ? 0x3AB3DA : 0x5A5A5A, f.border());
+            assertEquals(c.equals("glassborder"), f.block() != null);
+        }
+        // options: "##" is one "#"
+        assertEquals(List.of(), load("options:\n    c: ##9c6b3f\non player world change:\n    name of player is \"optioncolor\"\n    create layout dialog \"x\":\n        token \"frameBorder\" is \"{@c}\"\n        text \"x\"\n    show last created layout to player"));
+        PlayerMock p = server.addPlayer("optioncolor");
+        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerChangedWorldEvent(p, p.getWorld()));
+        assertEquals(0x9C6B3F, view(p).page.session.frame().border());
     }
 
     @Test void exampleScripts() throws Exception {

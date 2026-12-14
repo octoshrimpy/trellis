@@ -9,7 +9,7 @@ final class Settings {
     final int clicksPerSecond, expireMinutes, port;
     final String delivery, host, url, prompt, noPack;
     final boolean required;
-    private final List<Pattern> player, console, functions;
+    private final List<Pattern> player, console, functions, icons;
 
     Settings(ConfigurationSection c) {
         clicksPerSecond = Math.max(1, c.getInt("clicks-per-second", 10));
@@ -21,6 +21,7 @@ final class Settings {
         prompt = c.getString("pack.prompt", "");
         required = c.getBoolean("pack.required", false);
         noPack = c.getString("pack.missing-text", "");
+        icons = patterns(c.getStringList("pack.icons").stream().map(i -> i.replaceFirst("^minecraft:", "")).toList(), ".*");
         player = patterns(c.getStringList("commands.player"), ".*");
         // one word without selectors, so a value in the command can't become a second argument or reach other players
         console = patterns(c.getStringList("commands.console"), "[A-Za-z0-9_:./+-]+");
@@ -35,5 +36,7 @@ final class Settings {
 
     boolean playerCommand(String c) { return any(player, c); }
     boolean consoleCommand(String c) { return any(console, c); }
+    /** Whether an icon is always in the pack. */
+    boolean icon(String id) { return any(icons, id); }
     boolean function(String id) { return any(functions, id); }
 }

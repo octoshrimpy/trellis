@@ -73,7 +73,7 @@ Use them in `on`, or directly on a `button` or `card`.
 | `cancel` | Drops the draft values, sends a cancel event and closes. |
 | `command` | Runs a command as the player. |
 | `console` | Runs a command as the console; the server's config has to allow it. |
-| `function` | Runs a datapack function as the player; the server's config has to allow it. |
+| `function` | Runs a datapack function as the player, with `args` as its macro arguments; the server's config has to allow it. |
 | `refresh` | Draws the dialog again with current data. |
 
 ## Display
@@ -611,6 +611,7 @@ Colors unless marked. Use a color token by name anywhere a color is expected.
 | `frame` | true |
 | `frameBorder` | `#5a5a5a` |
 | `frameBackground` | `#141414` |
+| `frameBlock` | `none`, or `white_stained_glass`, `light_gray_stained_glass`, `gray_stained_glass`, `black_stained_glass`, `brown_stained_glass`, `red_stained_glass`, `orange_stained_glass`, `yellow_stained_glass`, `lime_stained_glass`, `green_stained_glass`, `cyan_stained_glass`, `light_blue_stained_glass`, `blue_stained_glass`, `purple_stained_glass`, `magenta_stained_glass`, `pink_stained_glass`, `tinted_glass`, `ice`, `slime_block`, `honey_block` |
 
 Named styles of the vanilla theme: `heading`, `paragraph`, `muted`, `danger`, `success`, `panel`, `card`.
 

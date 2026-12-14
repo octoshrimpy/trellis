@@ -52,6 +52,12 @@ class FilesTest {
         assertTrue(p.problems().toString().contains("larger than 1 MB"));
     }
 
+    /** Someone who loaded a pack while joining. */
+    static org.bukkit.entity.Player player(UUID id) {
+        return (org.bukkit.entity.Player) java.lang.reflect.Proxy.newProxyInstance(FilesTest.class.getClassLoader(), new Class<?>[] {org.bukkit.entity.Player.class},
+            (o, m, a) -> m.getName().equals("getUniqueId") ? id : m.getName().equals("hasResourcePack") ? (Object) true : null);
+    }
+
     Packs packs(String config, boolean ce) { return new Packs(dir, new Settings(YamlConfiguration.loadConfiguration(new java.io.StringReader(config))), ce, Logger.getAnonymousLogger()); }
 
     @Test void packWithOwnPicturesIsServed() throws Exception {
@@ -61,14 +67,15 @@ class FilesTest {
         javax.imageio.ImageIO.write(i, "png", dir.resolve("images/a/logo.png").toFile());
         Files.write(dir.resolve("images/broken.png"), new byte[] {1});
         Packs p = packs("pack: {port: 0}", false);
-        Map<String, byte[]> textures = new TreeMap<>();
-        Icons icons = p.icons(textures);
+        Map<String, IconFinder.Image> pixels = new TreeMap<>();
+        Icons icons = p.icons(pixels);
         assertEquals(20, icons.get("trellis:a/logo").width());
-        assertEquals(Set.of("assets/trellis/textures/image/a/logo.png"), textures.keySet());
-        p.build(icons, textures);
+        assertEquals(Set.of("trellis:image/a/logo.png"), pixels.keySet());
+        p.build(icons, pixels);
         Map<String, byte[]> zip = Zip.read(Files.readAllBytes(p.file()), Zip.MAX_BYTES);
         assertTrue(zip.containsKey("pack.mcmeta") && zip.containsKey("assets/trellis/font/c0.json"));
-        assertTrue(new String(zip.get("assets/trellis/font/c0.json")).contains("trellis:image/a/logo.png"));
+        assertTrue(new String(zip.get("assets/trellis/font/c0.json")).contains("trellis:font/icons0.png"));
+        assertTrue(zip.containsKey("assets/trellis/textures/font/icons0.png"));
         for (var f : zip.entrySet()) if (f.getKey().endsWith(".json")) Source.parse(new String(f.getValue()));
 
         p.start();
@@ -92,19 +99,97 @@ class FilesTest {
         javax.imageio.ImageIO.write(i, "png", ce.resolve("assets/everhaven/textures/item/ruby.png").toFile());
         Packs p = packs("", true);
         assertEquals("craftengine", p.delivery());
-        assertTrue(p.craftEngine(ce));
-        assertFalse(p.craftEngine(ce), "nothing new the second time");
-        Map<String, byte[]> textures = new TreeMap<>();
-        Icons icons = p.icons(textures);
+        var player = player(UUID.randomUUID());
+        assertFalse(p.has(player), "CraftEngine's old pack doesn't have the fonts");
+        assertTrue(p.craftEngine(ce, List.of()));
+        assertFalse(p.craftEngine(ce, List.of()), "nothing new the second time");
+        assertFalse(p.has(player), "made without our fonts");
+        Files.createDirectories(ce.resolve("assets/trellis/font"));
+        p.craftEngine(ce, List.of(player.getUniqueId()));
+        assertFalse(p.has(player), "still has the pack from before");
+        assertTrue(p.has(player(UUID.randomUUID())), "joined later");
+        assertFalse(p.has(player(new UUID(0, 5))), "Bedrock");
+        assertTrue(packs("", true).has(player), "remembered after a restart");
+        Map<String, IconFinder.Image> pixels = new TreeMap<>();
+        Icons icons = p.icons(pixels);
         assertNotNull(icons.get("everhaven:ruby"));
-        assertEquals(Map.of(), textures, "CraftEngine's textures aren't copied");
-        p.build(icons, textures);
+        assertEquals(Set.of("everhaven:item/ruby.png"), pixels.keySet());
+        p.build(icons, pixels);
         Map<String, byte[]> zip = Zip.read(Files.readAllBytes(p.file()), Zip.MAX_BYTES);
         assertFalse(zip.containsKey("pack.mcmeta"));
         assertTrue(zip.keySet().stream().allMatch(f -> f.startsWith("assets/trellis/")), "only our own namespace");
-        assertTrue(new String(zip.get("assets/trellis/font/c0.json")).contains("everhaven:item/ruby.png"));
+        assertTrue(new String(zip.get("assets/trellis/font/c0.json")).contains("trellis:font/icons0.png"));
         var time = Files.getLastModifiedTime(p.file());
-        p.build(icons, textures);
+        p.build(icons, pixels);
         assertEquals(time, Files.getLastModifiedTime(p.file()), "an unchanged pack isn't written again");
+        i.setRGB(15, 0, 0xFF123456);
+        javax.imageio.ImageIO.write(i, "png", ce.resolve("assets/everhaven/textures/item/ruby.png").toFile());
+        assertTrue(p.craftEngine(ce, List.of()), "the picture changed, though not its name or size");
+        Files.delete(dir.resolve("cache/craftengine-textures.zip")); // made by an older version
+        pixels.clear();
+        p.build(p.icons(pixels), pixels);
+        assertEquals(Map.of(), pixels);
+        assertTrue(new String(Zip.read(Files.readAllBytes(p.file()), Zip.MAX_BYTES).get("assets/trellis/font/c0.json")).contains("everhaven:item/ruby.png"));
+    }
+
+    private static String font(Packs p, String name) throws Exception {
+        byte[] b = Zip.read(Files.readAllBytes(p.file()), Zip.MAX_BYTES).get("assets/trellis/font/" + name + ".json");
+        return b == null ? "" : new String(b);
+    }
+
+    private static String frames(Packs p) throws Exception {
+        StringBuilder all = new StringBuilder();
+        for (var e : Zip.read(Files.readAllBytes(p.file()), Zip.MAX_BYTES).entrySet()) if (e.getKey().startsWith("assets/trellis/font/g")) all.append(new String(e.getValue()));
+        return all.toString();
+    }
+
+    @Test void onlyIconsThatAreUsedAreInThePack() throws Exception {
+        Packs p = packs("pack: {icons: ['minecraft:*_spawn_egg']}", false);
+        p.named = Set.of("bread", "no_such_item");
+        Icons all = p.icons(new HashMap<>());
+        assertTrue(p.build(all, Map.of()));
+        assertTrue(font(p, "i0").contains("item/bread.png") && font(p, "i0").contains("item/cow_spawn_egg.png"));
+        assertFalse(font(p, "i0").contains("item/apple.png"));
+        assertFalse(frames(p).contains("glass"), "no block for a frame either");
+        Icons now = p.drawable(all);
+        assertNotNull(now.get("minecraft:bread"));
+        assertNull(now.get("minecraft:apple"), "players don't have it yet");
+        assertTrue(now.away("minecraft:apple") && !now.away("no_such_item"));
+        assertNull(now.get("brown_stained_glass"));
+        // after a restart
+        p = packs("", false);
+        p.build(all, Map.of());
+        assertTrue(font(p, "i0").contains("item/apple.png") && font(p, "i0").contains("item/bread.png") && frames(p).contains("brown_stained_glass"));
+        assertEquals(all.get("apple").layers(), p.drawable(all).get("apple").layers(), "the glyph stays the same");
+        // a pack someone uploads doesn't change by itself
+        Packs up = packs("pack: {delivery: manual}", false);
+        up.build(all, Map.of());
+        assertNull(up.drawable(all).get("stick"));
+        assertFalse(packs("pack: {delivery: manual}", false).build(all, Map.of()));
+        assertTrue(up.build(all, Map.of()), "/layout reload");
+        assertNotNull(up.drawable(all).get("stick"));
+    }
+
+    @Test void craftEngineGetsNewIconsWithItsNextPack() throws Exception {
+        Path ce = dir.resolve("ce");
+        Files.createDirectories(ce.resolve("assets/trellis/font"));
+        write(dir.resolve("cache/craftengine-merged"), ""); // from a version that had every icon
+        Packs p = packs("", true);
+        Icons all = p.icons(new HashMap<>());
+        p.build(all, Map.of());
+        assertNotNull(p.drawable(all).get("apple"), "the old pack still has it");
+        assertEquals(p.file(), p.take());
+        assertTrue(font(p, "i0").contains("item/apple.png"));
+        assertNotNull(p.drawable(all).get("stick"), "CraftEngine isn't done");
+        assertTrue(p.craftEngine(ce, List.of()));
+        assertNotNull(p.drawable(all).get("apple"));
+        assertNull(p.drawable(all).get("bread"));
+        p.take();
+        assertTrue(p.craftEngine(ce, List.of()));
+        assertNotNull(p.drawable(all).get("bread"));
+        assertNotNull(p.drawable(all).get("stick"));
+        p.take();
+        assertFalse(p.craftEngine(ce, List.of()));
+        assertNotNull(packs("", true).drawable(all).get("bread"), "remembered after a restart");
     }
 }

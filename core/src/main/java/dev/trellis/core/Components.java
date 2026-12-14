@@ -65,7 +65,7 @@ public final class Components {
             {"set", "Sets values: a map of value names to new values."}, {"toggle", "Turns a true/false value around."},
             {"emit", "Sends a named event with `args` to the server's handlers."}, {"submit", "Commits the draft values and sends a submit event."},
             {"cancel", "Drops the draft values, sends a cancel event and closes."}, {"command", "Runs a command as the player."},
-            {"console", "Runs a command as the console; the server's config has to allow it."}, {"function", "Runs a datapack function as the player; the server's config has to allow it."},
+            {"console", "Runs a command as the console; the server's config has to allow it."}, {"function", "Runs a datapack function as the player, with `args` as its macro arguments; the server's config has to allow it."},
             {"refresh", "Draws the dialog again with current data."}};
         for (String[] x : a) ACTIONS.put(x[0], x[1]);
 

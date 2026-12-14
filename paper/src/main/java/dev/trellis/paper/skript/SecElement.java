@@ -51,6 +51,7 @@ public final class SecElement extends EffectSection {
         add(" option", "[an] option %object% (labelled|labeled) %string%");
         add(" property", "property %string% [(is|to)] %objects%");
         add(" data", "data %string% is %objects%");
+        add(" tokens", "[theme] token %string% (is|to) %objects%");
         add(" state", "value %string% starts as %objects%");
         add(" close", "click to close");
         add(" back", "click to go back");
@@ -162,7 +163,7 @@ public final class SecElement extends EffectSection {
         String need = switch (what) {
             case " bind", " range", " option" -> what.trim().equals("option") ? "options" : what.trim();
             case " at" -> "x";
-            case " data", " state" -> null;
+            case " data", " state", " tokens" -> null;
             default -> "";
         };
         if (need == null) { if (parent.type.equals(LAYOUT)) return true; Skript.error("This belongs directly into the layout"); return false; }
@@ -272,7 +273,7 @@ public final class SecElement extends EffectSection {
                 top.put("options", m);
             }
             case "property" -> top.put(text(0, e), arg(1, e));
-            case "data", "state" -> {
+            case "data", "state", "tokens" -> {
                 Map<String, Object> m = new LinkedHashMap<>(Values.map(top.get(kind)));
                 m.put(text(0, e), arg(1, e));
                 top.put(kind, m);

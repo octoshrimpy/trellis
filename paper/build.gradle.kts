@@ -30,7 +30,7 @@ tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
 tasks.processResources {
     val v = project.version.toString()
     inputs.property("version", v)
-    filesMatching("plugin.yml") { expand("version" to v) }
+    filesMatching("paper-plugin.yml") { expand("version" to v) }
 }
 
 // the core goes into the plugin's jar; it has no dependencies of its own

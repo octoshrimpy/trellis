@@ -202,6 +202,18 @@ applies to all of them. A layout can also have its own `tokens` and `styles`.
 Every layout has a frame with a dark background. `tokens: {frameBorder: gold, frameBackground: "#202030"}` changes it and
 `tokens: {frame: false}` removes it; see [why it is there](limitations.md).
 
+`frameBlock` makes it a raised frame of a see-through block:
+
+```yaml
+title: Glass
+tokens: {frameBlock: red_stained_glass, frameBorder: "#b02e26"}
+body:
+  - text: Inside the glass.
+```
+
+It takes any `…_stained_glass`, `tinted_glass`, `ice`, `slime_block` and `honey_block`. `frameBorder` colors the edges and shines
+through the glass, so a similar color looks strong and another one mixes. Layouts in the world keep the plain frame.
+
 ## Reusable components
 
 A component file has `params` and a `body`. This is `plugins/Trellis/components/ware.yml`:

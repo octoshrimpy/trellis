@@ -44,6 +44,15 @@ public final class LayoutDraft {
      */
     public LayoutView open(Player player) { return trellis.open(player, this, false); }
 
+    /** Like {@link #open}, but in the world in front of the player instead of as a dialog. */
+    public LayoutView openInWorld(Player player) { return openInWorld(player, Holograms.SCALE); }
+
+    /** @param scale size of the layout, from 0.05 to 4; 0.23 is the usual size */
+    public LayoutView openInWorld(Player player, double scale) {
+        if (!(scale >= 0.05 && scale <= 4)) throw new IllegalArgumentException("the scale must be from 0.05 to 4, not " + scale);
+        return trellis.open(player, this, false, trellis.holograms.new Panel(trellis.display, (float) scale));
+    }
+
     @SuppressWarnings("unchecked")
     static void put(Map<String, Object> into, String name, Object value) {
         int dot = name.indexOf('.');

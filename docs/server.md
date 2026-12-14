@@ -6,15 +6,17 @@
 
 | | |
 |---|---|
-| `/layout show <player> <id>` | Opens a layout. Players can be names or selectors such as `@a`. |
-| `/layout hologram <player> [id] [scale]` | Experimental: places a layout with its example data in the world, in front of the player. It turns to that player when they start to look at it, and buttons come forward when they point at them. Left and right clicks do what they do in a dialog, and layouts opened by a click appear in the same place. Opening a dialog in any other way replaces it. Without an id it goes away. |
+| `/layout show <players> <id> [data]` | Opens a layout. Players can be names or selectors such as `@a`. Data is written like NBT and replaces the example data: `/layout show @s shop:merchant {balance: 12}` |
+| `/layout hologram <players> [id] [scale] [data]` | Experimental: places a layout in the world, in front of the player. It turns to that player when they start to look at it, and buttons come forward when they point at them. Left and right clicks do what they do in a dialog, and layouts opened by a click appear in the same place. Opening a dialog in any other way replaces it. Without an id it goes away. |
+| `/layout close <players>` | Closes their layout, in the world too |
+| `/layout refresh <players>` | Draws their layout again, with new data from plugins |
 | `/layout list` | All layouts and the file each comes from |
 | `/layout inspect <id>` | Size, controls, values, and whether it works without the plugin |
 | `/layout validate [id]` | Every mistake, with file and line |
 | `/layout export <id>` | Writes a vanilla datapack to `plugins/Trellis/exports` |
 | `/layout reload` | Reads config, layouts, components and themes again |
 
-A layout's own `permission` is checked when it opens and again at every click.
+These commands work in datapack functions as well; see [Datapacks](datapacks.md). A layout's own `permission` is checked when it opens and again at every click.
 
 Open dialogs keep working during a reload; they continue with the layout they were opened with.
 
@@ -54,11 +56,23 @@ Nothing has to be configured. Run `/ce reload pack` once after installing Trelli
 CraftEngine's pack. Its items can be used as icons by their id, such as `icon: default:topaz`. New icons are found when CraftEngine
 makes its pack, so after adding items run `/ce reload pack` a **second** time; the server log says when that is needed.
 
+### Pictures of Minecraft's items
+
+Players' memory pays for every picture in the fonts, so the pack only has those your layouts use: the ones named in layout files, and
+every one that was asked for while a layout was drawn. The first time a new one is needed, a placeholder is drawn and the log says so.
+It is in the next pack: `/ce reload pack` with CraftEngine, otherwise `/layout reload` (or a restart with `builtin`).
+
+- To skip the placeholder, list ids in `pack.icons` in `config.yml`, such as `"*_spawn_egg"`. `"*"` puts in all of them, as older versions did.
+- The blocks of `frameBlock` work the same way; until then the frame is a thin line.
+- `cache/icons.txt` has the ids that were asked for. Delete it and restart to start over.
+
 ### Own pictures
 
+- The icons of your own items are drawn on shared sheets, at most 32 pixels high, because every font entry costs players about 20 KB of memory.
+  So after changing the picture of an item, run `/ce reload pack` twice too.
 - PNG files in `plugins/Trellis/images` are used as `trellis:<name>`. They have to be 7 to 256 pixels high and at most 256 wide.
 - Put the ZIP of another resource pack your server uses into `plugins/Trellis/packs` to use its items as
-  icons. Trellis reads where the pictures are and doesn't copy them; players still need that pack.
+  icons. Trellis copies only the icons, at most 32 pixels high; players still need that pack for the items themselves.
 
 Run `/layout reload` afterwards; players have to load the new pack once.
 
@@ -90,7 +104,7 @@ What Trellis can't know is whether a purchase is still right. Check the price an
 |---|---|
 | Boxes or odd letters instead of the layout | The player has an old or no pack. Trellis normally notices and shows the plain view. With `manual` and `url` it can't; add the newest ZIP again |
 | Everybody gets the plain view | The pack can't be downloaded. Open port 8127 or set `pack.host`; look for the player's pack status in the log |
-| An icon is missing | `/layout validate` names it. A few blocks such as chests and beds are drawn specially by Minecraft and have no flat picture; use another item |
+| An icon is missing | `/layout validate` names it. A new one needs the pack to be made again, see above. A few blocks such as chests and beds are drawn specially by Minecraft and have no flat picture; use another item |
 | "there is no layout" | `/layout list` shows the ids. Files in `plugins/Trellis` start with `trellis:` |
 | A click does nothing | `console` or `functions` isn't allowed in the config; the log says so |
 | Minecraft asks to confirm a command | That is the client's own question for commands in exported vanilla dialogs |

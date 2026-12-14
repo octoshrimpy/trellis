@@ -18,7 +18,7 @@ class PluginTest {
         @Override Display display(Settings s) { return SCREEN; }
         @Override List<DataFiles.Pack> datapacks() { return List.of(DataFiles.read("example", Path.of(System.getProperty("trellis.root"), "examples/datapack"))); }
         /** MockBukkit's players have no address to download a pack from. */
-        @Override public org.bukkit.configuration.file.FileConfiguration getConfig() { var c = super.getConfig(); c.set("pack.delivery", "manual"); return c; }
+        @Override public org.bukkit.configuration.file.FileConfiguration getConfig() { var c = super.getConfig(); c.set("pack.delivery", "manual"); c.set("pack.icons", List.of("*")); return c; }
     }
 
     ServerMock server;
@@ -26,8 +26,7 @@ class PluginTest {
     PlayerMock op;
 
     static org.bukkit.plugin.PluginDescriptionFile description() throws Exception {
-        return new org.bukkit.plugin.PluginDescriptionFile(new java.io.StringReader(Files.readString(Path.of("src/main/resources/plugin.yml"))
-            .replace("${version}", "1").replace("dev.trellis.paper.TrellisPlugin", Plugin.class.getName())));
+        return new org.bukkit.plugin.PluginDescriptionFile("Trellis", "1", Plugin.class.getName());
     }
 
     @BeforeEach void up() throws Exception {
@@ -41,8 +40,18 @@ class PluginTest {
 
     String run(String command) {
         while (op.nextMessage() != null) { }
-        op.performCommand(command);
         StringBuilder b = new StringBuilder();
+        var all = new com.mojang.brigadier.CommandDispatcher<io.papermc.paper.command.brigadier.CommandSourceStack>(); // the mock can't dispatch Paper's commands
+        LayoutCommand.key = () -> r -> { // nor does it know ids
+            int from = r.getCursor();
+            while (r.canRead() && r.peek() != ' ') r.skip();
+            return org.bukkit.NamespacedKey.fromString(r.getString().substring(from, r.getCursor()));
+        };
+        all.getRoot().addChild(LayoutCommand.tree());
+        var source = (io.papermc.paper.command.brigadier.CommandSourceStack) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+            new Class<?>[] {io.papermc.paper.command.brigadier.CommandSourceStack.class}, (p, m, x) -> m.getName().equals("getLocation") ? op.getLocation() : op);
+        try { all.execute(command, source); }
+        catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { b.append(e.getMessage()).append('\n'); }
         for (String m; (m = op.nextMessage()) != null; ) b.append(m.replaceAll("§.", "")).append('\n');
         return b.toString();
     }
@@ -69,9 +78,32 @@ class PluginTest {
         assertNotNull(Trellis.get().view(op), "a reload doesn't close what is open");
     }
 
+    @Test void commandsTakeDataAndReachOpenLayouts() {
+        assertEquals("", run("layout show Rod shop:merchant {balance: 99, merchant: {name: \"Ash's \\\"shop\\\"\"}}"));
+        LayoutView v = Trellis.get().view(op);
+        assertEquals(99L, v.data("balance"));
+        assertEquals("Ash's \"shop\"", ((Map<?, ?>) v.data("merchant")).get("name"));
+        assertEquals("Merchant", ((Map<?, ?>) Trellis.get().layout("shop:merchant").open(op).data("merchant")).get("name"), "the example isn't changed");
+        int before = SCREEN.shown;
+        run("layout refresh Rod");
+        assertEquals(before + 1, SCREEN.shown);
+        run("layout close Rod");
+        assertNull(Trellis.get().view(op));
+        assertTrue(run("layout show Rod shop:merchant 5").contains("names and values"));
+        assertTrue(run("layout show Rod shop:merchant {balance: 5").contains("Expected '}'"));
+        assertTrue(run("layout hologram Rod trellis:hello 9").contains("must not be more than 4"));
+    }
+
+    @Test void layoutsFromText() {
+        Trellis.get().registerLayout("my:text", "title: Hi\nbody: [text: Hello]");
+        assertNotNull(Trellis.get().layout("my:text").open(op));
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> Trellis.get().registerLayout("my:bad", "body: [txt: Hello]")).getMessage().contains("txt"));
+    }
+
     @Test void commandsNeedPermission() {
         op.setOp(false);
-        for (String c : List.of("show Rod trellis:hello", "list", "inspect trellis:hello", "validate", "export trellis:hello", "reload")) assertTrue(run("layout " + c).contains("You may not use"), c);
+        for (String c : List.of("show Rod trellis:hello", "hologram Rod trellis:hello", "close Rod", "refresh Rod", "list", "inspect trellis:hello", "validate", "export trellis:hello", "reload"))
+            assertTrue(run("layout " + c).contains("Incorrect argument") || run("layout " + c).contains("Unknown command"), c);
         assertNull(Trellis.get().view(op));
     }
 

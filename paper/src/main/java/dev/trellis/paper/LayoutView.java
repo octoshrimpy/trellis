@@ -42,6 +42,8 @@ public final class LayoutView {
     public String id() { return page.draft.id; }
     public Layout layout() { return page.draft.layout; }
     public boolean isOpen() { return open; }
+    /** Whether it stands in the world; see {@link LayoutDraft#openInWorld(Player)}. */
+    public boolean isInWorld() { return display instanceof Holograms.Panel; }
 
     /** The value of a control, by its {@code bind} or id; unsaved changes included. Null when there is none. */
     public Object value(String name) { return page.session.get(name); }
@@ -51,6 +53,9 @@ public final class LayoutView {
 
     /** Sets a value. The player sees it after {@link #refresh()}, which happens by itself after an event. */
     public LayoutView value(String name, Object value) { page.session.set(name, value); return this; }
+
+    /** A piece of data, or null: what was given to the layout, else what a provider or the layout's example said when it was drawn last. */
+    public Object data(String name) { return page.session.data.get(name); }
 
     /** Gives new data; see {@link LayoutDraft#data}. */
     public LayoutView data(String name, Object value) { LayoutDraft.put(page.session.data, name, value); page.draft.data.put(root(name), page.session.data.get(root(name))); return this; }

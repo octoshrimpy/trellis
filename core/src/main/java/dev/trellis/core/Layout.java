@@ -179,9 +179,9 @@ public final class Layout {
                 } else if (Components.ACTIONS.containsKey(k) && (type.equals("button") || type.equals("card"))) {
                     SMap one = new SMap(at);
                     one.put(k, x, at);
-                    if (m.containsKey("args") && k.equals("emit")) one.put("args", m.get("args"));
+                    if (m.containsKey("args") && ARGS.contains(k)) one.put("args", m.get("args"));
                     on.put("click", append(on.get("click"), one));
-                } else if (k.equals("args") && m.containsKey("emit")) continue;
+                } else if (k.equals("args") && ARGS.stream().anyMatch(m::containsKey)) continue;
                 else if (type.equals("use")) props.put(k, x);
                 else {
                     List<String> known = new ArrayList<>(c.props().keySet());
@@ -202,6 +202,9 @@ public final class Layout {
             return l;
         }
 
+        /** Actions that carry {@code args}. */
+        private static final List<String> ARGS = List.of("emit", "function");
+
         /** Normal form of {@code on}: event name → list of actions, each a map that starts with the action's name. */
         SMap events(Object v, List<String> allowed, String path, int line) {
             SMap out = new SMap(line);
@@ -217,7 +220,7 @@ public final class Layout {
                     Map<String, Object> am2 = Values.map(am);
                     String kind = am2.keySet().iterator().next();
                     if (!Components.ACTIONS.containsKey(kind)) { problems.error(at, path + "." + e.getKey(), unknown("action", kind, Components.ACTIONS.keySet())); continue; }
-                    for (String k : am2.keySet()) if (!k.equals(kind) && !(k.equals("args") && kind.equals("emit")))
+                    for (String k : am2.keySet()) if (!k.equals(kind) && !(k.equals("args") && ARGS.contains(kind)))
                         problems.error(line(am2, k), path + "." + e.getKey(), "'" + k + "' doesn't belong to the action '" + kind + "'; write several actions as a list");
                     if (kind.equals("set") && !(am2.get(kind) instanceof Map)) { problems.error(at, path + "." + e.getKey(), "'set' needs a map of names to values"); continue; }
                     actions.add(a);

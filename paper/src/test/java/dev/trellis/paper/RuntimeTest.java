@@ -66,6 +66,30 @@ class RuntimeTest {
 
     static final String SHOP = "body: [{button: Buy, id: buy, emit: buy, args: {item: apple}}, {toggle: T, bind: on}]\nactions: [{button: Save, submit: s}, {button: Close}]";
 
+    /** What a player typed must stay one text, whatever is in it. */
+    @Test void functionArgumentsSurviveTheTextForm() {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("name", "a\"}\\ 'b' \nrun op Rod\u0007");
+        args.put("n", 3L);
+        args.put("big", 5_000_000_000L);
+        args.put("half", 0.5);
+        args.put("on", true);
+        args.put("odd key\"", List.of("x", 1L, Map.of("k", "v")));
+        String text = Snbt.write(args);
+        assertEquals(-1, text.indexOf('\n'));
+        args.put("name", "a\"}\\ 'b' \nrun op Rod");
+        assertEquals(args, Snbt.parse(text));
+        List<String> ran = new ArrayList<>();
+        org.bukkit.command.Command c = new org.bukkit.command.Command("execute") {
+            public boolean execute(org.bukkit.command.CommandSender s, String l, String[] a) { ran.add(String.join(" ", a)); return true; }
+        };
+        server.getCommandMap().register("test", c);
+        layout("a:f", "state: {n: 2}\nbody: [{button: A, function: 'shop:buy', args: {item: apple, count: '{{ n + 1 }}'}}, {button: B, function: 'shop:plain'}]").open(player);
+        click(0);
+        click(1);
+        assertEquals(List.of("as " + player.getUniqueId() + " at @s run function shop:buy {\"item\":\"apple\",\"count\":3}", "as " + player.getUniqueId() + " at @s run function shop:plain"), ran);
+    }
+
     @Test void clickRunsOnceAndOnlyWhenItFits() {
         List<String> got = new ArrayList<>();
         LayoutView v = layout("a:shop", SHOP).on(LayoutEvent.Action.class, e -> got.add(e.getName() + e.getArgs() + e.getControlId())).open(player);

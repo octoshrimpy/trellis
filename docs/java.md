@@ -24,6 +24,13 @@ trellis.layout("shop:merchant")
 Data can be texts, numbers, booleans, lists, maps and `ItemStack`s. Numbers arrive as `Long` or `Double`.
 `open` returns the `LayoutView`, or null if the player doesn't have the layout's permission.
 
+`openInWorld(player)` instead of `open(player)` places it in the world, in front of the player; `openInWorld(player, 0.3)` sets
+the size of a pixel (0.23 without it). `trellis.hasFonts(player)` says whether a player has the resource pack, so whether
+layouts look as designed.
+
+In a `paper-plugin.yml`, the dependency is `Trellis: {load: BEFORE, required: true, join-classpath: true}` under
+`dependencies: server:`.
+
 ## Layouts in code
 
 ```java
@@ -40,7 +47,7 @@ trellis.layout("homes:confirm", layout).open(player);
 ## The open dialog
 
 `trellis.view(player)` gives the `LayoutView` a player has open, or null: `value(name)`, `values()`, `value(name, new)`,
-`data(name, new)`, `refresh()`, `close()`, `back()`, and `open(draft)` to put another one on top.
+`data(name)`, `data(name, new)`, `isInWorld()`, `refresh()`, `close()`, `back()`, and `open(draft)` to put another one on top.
 
 ## Events
 
@@ -50,6 +57,7 @@ they come from.
 
 ## Adding things
 
+- `registerLayout("shop:main", text)`: a YAML or JSON file of your plugin. Servers can replace it with a file or datapack that has the same id
 - `registerLayout("shop:main", layout)` and `registerComponent("shop:ware", definition)`: used like those from files
 - `registerData("balance", player -> …)`: asked again before every drawing, for every layout that uses `{{ balance }}`
 - `registerIcons(value -> "my_pack:ruby")`: which icon stands for an item of your own

@@ -39,6 +39,8 @@ public final class SkriptWriter {
                     boolean state = k.equals("state");
                     line(3, (state ? "value " : "data ") + text(n) + (state ? " starts as " : " is ") + (complex(x) ? variable(n, x, k + "." + n) : scalar(x)));
                 });
+            } else if (k.equals("tokens") && Values.map(v).values().stream().noneMatch(SkriptWriter::complex)) {
+                Values.map(v).forEach((n, x) -> line(3, "token " + text(n) + " is " + scalar(x)));
             } else if (k.equals("on")) problems.add("on: actions for events of the whole layout; use 'on layout open' and so on instead");
             else property(3, k, v, k, true);
         }
@@ -106,10 +108,9 @@ public final class SkriptWriter {
                 case "back" -> line(in, "click to go back");
                 case "command" -> line(in, "click to run command " + s);
                 case "console" -> line(in, "click to run console command " + s);
-                case "function" -> line(in, "click to run function " + s);
                 case "set" -> Values.map(v).forEach((k, x) -> line(in, "click to set " + text(k) + " to " + (complex(x) ? variable(k, x, n.path()) : scalar(x))));
-                case "emit" -> {
-                    line(in, "click to emit " + s);
+                case "emit", "function" -> {
+                    line(in, "click to " + (kind.equals("emit") ? "emit " : "run function ") + s);
                     Values.map(a.get("args")).forEach((k, x) -> line(in, "with argument " + text(k) + " as " + (complex(x) ? variable(k, x, n.path()) : scalar(x))));
                 }
                 default -> line(in, "click to " + kind + (s.isEmpty() ? "" : " " + s));

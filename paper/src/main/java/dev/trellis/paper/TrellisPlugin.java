@@ -1,6 +1,7 @@
 package dev.trellis.paper;
 
 import dev.trellis.core.Frame;
+import dev.trellis.core.IconFinder;
 import dev.trellis.core.Icons;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.dialog.DialogResponseView;
@@ -22,14 +23,16 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 /** The plugin: connects Paper's events, files and commands to {@link Trellis}. */
 public class TrellisPlugin extends JavaPlugin implements Listener {
+    /** For {@link LayoutCommand}, which is there before the plugin is. */
+    static TrellisPlugin instance;
     private Trellis trellis;
     Packs packs;
-    final Holograms holograms = new Holograms();
 
     Trellis trellis() { return trellis; }
 
     @Override
     public void onEnable() {
+        instance = this;
         saveDefaultConfig();
         if (!Files.exists(getDataPath().resolve("layouts"))) saveResource("layouts/hello.yml", false);
         Settings settings = new Settings(getConfig());
@@ -49,11 +52,8 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
         catch (IOException e) { getLogger().severe("The resource pack can't be offered on port " + settings.port + " (" + e.getMessage() + "). Set another pack.port in config.yml"); }
 
         Bukkit.getPluginManager().registerEvents(this, this);
-        LayoutCommand command = new LayoutCommand(this);
-        getCommand("layout").setExecutor(command);
-        getCommand("layout").setTabCompleter(command);
         Bukkit.getScheduler().runTaskTimer(this, () -> trellis.expire(System.currentTimeMillis()), 1200, 1200);
-        Bukkit.getScheduler().runTaskTimer(this, holograms::tick, 1, 1);
+        Bukkit.getScheduler().runTaskTimer(this, trellis.holograms::tick, 1, 1);
         for (Player p : Bukkit.getOnlinePlayers()) packs.send(p); // after /reload
         if (Bukkit.getPluginManager().isPluginEnabled("Skript")) dev.trellis.paper.skript.Syntax.register(this);
     }
@@ -66,8 +66,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        holograms.clear();
-        if (trellis != null) trellis.closeAll();
+        if (trellis != null) { trellis.closeAll(); trellis.holograms.clear(); }
         if (packs != null) packs.stop();
         Trellis.set(null);
     }
@@ -78,6 +77,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
         found.add(DataFiles.own(getDataPath()));
         Library l = Library.read(found);
         trellis.use(l);
+        packs.named = l.words;
         rebuild();
         long broken = l.layouts.values().stream().filter(Library.Entry::broken).count();
         getLogger().info("Read " + l.layouts.size() + " layouts, " + l.components.size() + " components and " + l.themes.size() + " themes" + (broken > 0 ? "; " + broken + " layouts have mistakes" : ""));
@@ -87,15 +87,16 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
     }
 
     private void rebuild() {
-        Map<String, byte[]> textures = new TreeMap<>();
-        Icons icons = packs.icons(textures);
+        Map<String, IconFinder.Image> pixels = new HashMap<>();
+        Icons icons = packs.icons(pixels);
         String before = packs.hash();
-        try { packs.build(icons, textures); }
+        boolean written = false;
+        try { written = packs.build(icons, pixels); }
         catch (IOException e) { getLogger().log(Level.SEVERE, "The resource pack can't be written", e); }
-        trellis.icons = icons;
-        if (before.isEmpty() || before.equals(packs.hash())) return;
+        trellis.icons = packs.drawable(icons);
+        if (!written) return;
         if (packs.delivery().equals("craftengine")) getLogger().info("The dialog fonts changed. Run /ce reload pack so that players get them");
-        else if (packs.delivery().equals("builtin")) for (Player p : Bukkit.getOnlinePlayers()) packs.send(p);
+        else if (packs.delivery().equals("builtin")) { if (!before.isEmpty()) for (Player p : Bukkit.getOnlinePlayers()) packs.send(p); }
         else getLogger().info("The resource pack changed: " + packs.file() + ". Players need the new file");
     }
 
@@ -115,7 +116,7 @@ public class TrellisPlugin extends JavaPlugin implements Listener {
 
     @EventHandler public void join(PlayerJoinEvent e) { packs.send(e.getPlayer()); }
 
-    @EventHandler public void quit(PlayerQuitEvent e) { holograms.remove(e.getPlayer().getUniqueId()); trellis.quit(e.getPlayer()); packs.forget(e.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { trellis.holograms.remove(e.getPlayer().getUniqueId()); trellis.quit(e.getPlayer()); packs.forget(e.getPlayer()); }
 
     @EventHandler(priority = EventPriority.MONITOR) public void pack(PlayerResourcePackStatusEvent e) {
         LayoutView v = packs.status(e) ? trellis.view(e.getPlayer()) : null;

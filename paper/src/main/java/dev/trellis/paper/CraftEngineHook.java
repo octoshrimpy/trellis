@@ -30,8 +30,8 @@ final class CraftEngineHook implements Listener {
         Method add = collect.getMethod("registerExternalResourcePack", Path.class);
         Bukkit.getPluginManager().registerEvent(collect, this, EventPriority.NORMAL, (l, e) -> {
             if (!collect.isInstance(e)) return;
-            try { add.invoke(e, plugin.packs.file()); }
-            catch (ReflectiveOperationException x) { plugin.getLogger().log(Level.WARNING, "CraftEngine didn't take the dialog fonts", x); }
+            try { add.invoke(e, plugin.packs.take()); }
+            catch (ReflectiveOperationException | java.io.IOException x) { plugin.getLogger().log(Level.WARNING, "CraftEngine didn't take the dialog fonts", x); }
         }, plugin);
 
         Class<? extends Event> made = (Class<? extends Event>) loader.loadClass(api + "event.AsyncResourcePackGenerateEvent");
@@ -39,7 +39,7 @@ final class CraftEngineHook implements Listener {
         Bukkit.getPluginManager().registerEvent(made, this, EventPriority.MONITOR, (l, e) -> {
             if (!made.isInstance(e)) return;
             try {
-                if (plugin.packs.craftEngine((Path) folder.invoke(e))) Bukkit.getScheduler().runTask(plugin, plugin::newCraftEngineIcons);
+                if (plugin.packs.craftEngine((Path) folder.invoke(e), Bukkit.getOnlinePlayers().stream().map(p -> p.getUniqueId()).toList())) Bukkit.getScheduler().runTask(plugin, plugin::newCraftEngineIcons);
             } catch (Exception x) { plugin.getLogger().log(Level.WARNING, "The icons of CraftEngine's pack can't be read", x); }
         }, plugin);
     }

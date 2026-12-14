@@ -12,7 +12,7 @@ class DocsTest {
     @Test void yamlInTheDocs() throws Exception {
         Path root = Path.of(System.getProperty("trellis.root"));
         int n = 0;
-        for (String f : List.of("README.md", "docs/layouts.md")) {
+        for (String f : List.of("README.md", "docs/layouts.md", "examples/skript/README.md")) {
             Matcher m = Pattern.compile("(?m)^( *)```yaml\\n([\\s\\S]*?)^ *```").matcher(Files.readString(root.resolve(f)));
             while (m.find()) {
                 String text = m.group(2).replaceAll("(?m)^" + m.group(1), "");

@@ -58,7 +58,11 @@ final class Builder {
         if (escape && footer.stream().noneMatch(b -> b.leaves() && b.action() >= 0))
             footer(new Node("close", Map.of("id", "close"), List.of(), List.of(), "actions", 0), env, footer);
         missing(env);
-        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)), escape, Boolean.TRUE.equals(env.value(p.get("pause"))), theme.flag("frame") ? Math.max(0, theme.color("frameBorder")) : -1, Math.max(0, theme.color("frameBackground")), root, controls, problems.list());
+        String block = Theme.block(theme.tokens.get("frameBlock"));
+        if (block == null) problems.error(Layout.line(p, "tokens"), "tokens.frameBlock", Layout.unknown("frame block", Values.text(theme.tokens.get("frameBlock")), Theme.BLOCKS));
+        Icons.Icon glass = block == null ? null : s.host.icons().get(block);
+        if (block != null && s.host.icons().away(block)) problems.warn(Layout.line(p, "tokens"), "tokens.frameBlock", "the picture of '" + block + "' isn't in the resource pack yet; it will be when the pack is made again");
+        return new Frame(env.text(p.get("title")), width, height, List.copyOf(prims), footer, Math.max(1, number(p.get("actionColumns"), 2, env)), escape, Boolean.TRUE.equals(env.value(p.get("pause"))), theme.flag("frame") ? Math.max(0, theme.color("frameBorder")) : -1, Math.max(0, theme.color("frameBackground")), glass == null ? null : glass.layers().get(0), root, controls, problems.list());
     }
 
     private void missing(Env env) {
@@ -379,7 +383,8 @@ final class Builder {
         if (id == null) id = Values.text(v);
         if (id.isEmpty() || id.equals("air") || id.equals("minecraft:air")) return null;
         Icons.Icon i = s.host.icons().get(id);
-        if (i == null) problems.warn(p.n.line(), p.n.path(), "there is no flat picture for '" + id + "'; a placeholder is drawn");
+        if (i == null) problems.warn(p.n.line(), p.n.path(), s.host.icons().away(id) ? "the picture of '" + id + "' isn't in the resource pack yet; it will be when the pack is made again"
+            : "there is no flat picture for '" + id + "'; a placeholder is drawn");
         return i;
     }
 

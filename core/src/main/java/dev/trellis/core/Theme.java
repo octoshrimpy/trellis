@@ -1,5 +1,6 @@
 package dev.trellis.core;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +24,7 @@ public final class Theme {
             {"field", "#000000"}, {"fieldBorder", "#a0a0a0"}, {"fieldText", "#e0e0e0"}, {"placeholder", "#8b8b8b"},
             {"track", "#3a3a3a"}, {"fill", "#4c9a48"}, {"knob", "#dcdcdc"}, {"badge", "#3f5f8f"}, {"divider", "#5a5a5a"}, {"slot", "#8b8b8b"},
             {"gap", 6L}, {"padding", 6L}, {"controlHeight", 20L}, {"controlWidth", 50L}, {"textShadow", true},
-            {"frame", true}, {"frameBorder", "#5a5a5a"}, {"frameBackground", "#141414"},
+            {"frame", true}, {"frameBorder", "#5a5a5a"}, {"frameBackground", "#141414"}, {"frameBlock", "none"},
         };
         for (Object[] x : t) TOKENS.put((String) x[0], x[1]);
         STYLES.put("heading", new LinkedHashMap<>(Map.of("color", "heading")));
@@ -33,6 +34,16 @@ public final class Theme {
         STYLES.put("success", new LinkedHashMap<>(Map.of("color", "success")));
         STYLES.put("panel", new LinkedHashMap<>(Map.of("background", "panel", "border", "panelBorder", "padding", 8L)));
         STYLES.put("card", new LinkedHashMap<>(Map.of("background", "card", "border", "cardBorder", "padding", 6L)));
+    }
+
+    /** See-through blocks a frame can be made of; {@code none} is a plain line. */
+    public static final List<String> BLOCKS = blocks();
+
+    private static List<String> blocks() {
+        List<String> out = new ArrayList<>(List.of("none"));
+        for (String c : "white light_gray gray black brown red orange yellow lime green cyan light_blue blue purple magenta pink".split(" ")) out.add(c + "_stained_glass");
+        out.addAll(List.of("tinted_glass", "ice", "slime_block", "honey_block"));
+        return List.copyOf(out);
     }
 
     public static final Theme VANILLA = new Theme(TOKENS, STYLES);
@@ -67,6 +78,10 @@ public final class Theme {
         for (var e : t.entrySet()) {
             Object known = TOKENS.get(e.getKey());
             String at = "tokens." + e.getKey();
+            if (e.getKey().equals("frameBlock")) {
+                if (block(e.getValue()) == null) problems.error(Layout.line(t, e.getKey()), at, Layout.unknown("frame block", Values.text(e.getValue()), BLOCKS));
+                continue;
+            }
             // a new token is allowed: it is a color that styles can use
             if (known instanceof Long ? !(e.getValue() instanceof Number) : known instanceof Boolean ? !(e.getValue() instanceof Boolean) : hex(e.getValue()) < 0 && !COLORS.containsKey(Values.text(e.getValue())))
                 problems.error(Layout.line(t, e.getKey()), at, "expected " + (known instanceof Long ? "a number" : known instanceof Boolean ? "true or false" : "a color"));
@@ -84,6 +99,13 @@ public final class Theme {
             v = t;
         }
         return -1;
+    }
+
+    /** The name in {@link #BLOCKS} that is meant, or null; "minecraft:" may be in front. */
+    static String block(Object v) {
+        String s = Values.text(v);
+        if (s.startsWith("minecraft:")) s = s.substring(10);
+        return BLOCKS.contains(s) ? s : null;
     }
 
     static int hex(Object v) {

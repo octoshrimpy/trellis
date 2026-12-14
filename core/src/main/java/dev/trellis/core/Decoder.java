@@ -45,6 +45,11 @@ public final class Decoder {
                             if (g != null) t.glyph(g, x, y, r.color(), r.shadow(), r.bold(), r.italic());
                             x += Font.advance(c, r.bold());
                         }
+                        case 'g' -> {
+                            Icons.Layer l = vanilla.get((char) c);
+                            if (l == null) t.rect(x, y, 16, 16, r.color()); else t.texture(l, x, y, r.color());
+                            x += 17;
+                        }
                         default -> {
                             Icons.Layer l = (font.charAt(0) == 'c' ? custom : vanilla).get((char) c);
                             t.texture(l, x, y, r.color());

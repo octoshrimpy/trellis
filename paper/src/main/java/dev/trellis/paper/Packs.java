@@ -30,12 +30,58 @@ final class Packs {
     private final Logger log;
     private final Set<UUID> loaded = new HashSet<>();
     private final boolean craftEngine;
+    /** Players who joined before CraftEngine's pack had our fonts, until they load a pack again. */
+    private final Set<UUID> outdated = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Icons of the game that were asked for while drawing. Players' clients keep about 20 KB for each in every text row, so only these are in the pack. */
+    private final Set<String> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Words of the layout files; the ids of icons among them are in the pack from the start. */
+    volatile Set<String> named = Set.of();
+    /** Icons of the game in {@link #file}, and in the file CraftEngine took last. */
+    private volatile Set<String> inFile, taken;
     private HttpServer http;
     private volatile byte[] zip = {};
     private volatile String hash = "";
 
     Packs(Path folder, Settings settings, boolean craftEngine, Logger log) {
         this.folder = folder; this.settings = settings; this.craftEngine = craftEngine; this.log = log;
+        try { if (Files.isRegularFile(askedFile())) asked.addAll(Files.readAllLines(askedFile())); }
+        catch (IOException e) { log.warning("cache/icons.txt can't be read: " + e.getMessage()); }
+    }
+
+    private Path askedFile() { return folder.resolve("cache/icons.txt"); }
+
+    /** Remembers an icon for the next pack. An uploaded pack only changes on /layout reload, so there it is written down by {@link #build}. */
+    private void ask(String id) {
+        if (!asked.add(id) || delivery().equals("url") || delivery().equals("manual")) return;
+        try {
+            Files.createDirectories(askedFile().getParent());
+            Files.writeString(askedFile(), id + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException e) { log.warning("cache/icons.txt can't be written: " + e.getMessage()); }
+    }
+
+    private Set<String> wanted(Icons icons) {
+        Set<String> out = new TreeSet<>();
+        for (String id : icons.vanillaIds()) if (asked.contains(id) || named.contains(id) || settings.icon(id)) out.add(id);
+        return out;
+    }
+
+    /** The icons that players can see with the pack they get now. */
+    Icons drawable(Icons icons) {
+        Set<String> there = inFile;
+        if (delivery().equals("craftengine")) try {
+            // an empty file is from a version that had every icon in the pack
+            there = !Files.exists(merged()) || Files.size(merged()) == 0 ? null : new HashSet<>(Files.readAllLines(merged()));
+        } catch (IOException e) { log.warning("cache/craftengine-merged can't be read: " + e.getMessage()); }
+        return icons.keep(there == null ? id -> true : there::contains, this::ask);
+    }
+
+    /** The pack for CraftEngine, with the icons that were asked for since it was made. */
+    synchronized Path take() throws IOException {
+        Map<String, IconFinder.Image> pixels = new HashMap<>();
+        Icons icons = icons(pixels);
+        if (!wanted(icons).equals(inFile)) build(icons, pixels);
+        taken = inFile;
+        return file();
     }
 
     /** craftengine, builtin, url or manual. */
@@ -43,8 +89,8 @@ final class Packs {
 
     Path file() { return folder.resolve("trellis-pack.zip"); }
 
-    /** Vanilla icons, and those of the {@code images} and {@code packs} folders and CraftEngine. Textures to ship go to {@code textures}. */
-    Icons icons(Map<String, byte[]> textures) {
+    /** Vanilla icons, and those of the {@code images} and {@code packs} folders and CraftEngine. What can be drawn on sheets of ours goes to {@code pixels}. */
+    Icons icons(Map<String, IconFinder.Image> pixels) {
         Icons icons;
         try (InputStream in = Icons.class.getResourceAsStream("/vanilla-icons.txt")) {
             icons = Icons.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
@@ -52,10 +98,14 @@ final class Packs {
         Path images = folder.resolve("images"), packs = folder.resolve("packs"), ce = craftEngineIcons();
         try {
             if (Files.isRegularFile(ce)) merge(icons, Files.readString(ce));
+            if (Files.isRegularFile(craftEngineTextures())) pixels(icons, new Assets(Zip.read(Files.readAllBytes(craftEngineTextures()), Zip.MAX_BYTES)), pixels);
             for (Path p : list(packs, ".zip")) {
                 if (Files.size(p) > MAX_PACK) { log.warning(p.getFileName() + " is larger than 200 MB and was skipped"); continue; }
-                // the textures stay in that pack; only the ids and sizes are read
-                try { IconFinder.find(new Assets(Zip.read(Files.readAllBytes(p), Zip.MAX_BYTES)), null, icons, true); }
+                try {
+                    Assets a = new Assets(Zip.read(Files.readAllBytes(p), Zip.MAX_BYTES));
+                    IconFinder.find(a, null, icons, true);
+                    pixels(icons, a, pixels);
+                }
                 catch (IOException | RuntimeException e) { log.warning("packs/" + p.getFileName() + " can't be read: " + e.getMessage()); }
             }
             for (Path p : list(images, ".png")) {
@@ -68,12 +118,26 @@ final class Packs {
                     continue;
                 }
                 IconFinder.addImage(icons, "trellis:" + name, "trellis:image/" + name + ".png", i);
-                textures.put("assets/trellis/textures/image/" + name + ".png", png);
+                pixels.put("trellis:image/" + name + ".png", i);
             }
         } catch (IOException | IllegalStateException e) {
             log.warning("Some pictures could not be read: " + e.getMessage());
         }
         return icons;
+    }
+
+    /** Is there once CraftEngine has made a pack with our fonts in it. It keeps serving its old pack until someone makes a new one. */
+    private Path merged() { return folder.resolve("cache/craftengine-merged"); }
+
+    private Path craftEngineTextures() { return folder.resolve("cache/craftengine-textures.zip"); }
+
+    private static String path(Icons.Layer l) { return "assets/" + l.texture().replaceFirst(":", "/textures/"); }
+
+    private static void pixels(Icons icons, Assets from, Map<String, IconFinder.Image> to) {
+        for (Icons.Layer l : icons.textures(true)) {
+            IconFinder.Image i = to.containsKey(l.texture()) ? null : from.image(path(l));
+            if (i != null) to.put(l.texture(), i);
+        }
     }
 
     private Path craftEngineIcons() { return folder.resolve("cache/craftengine-icons.txt"); }
@@ -89,17 +153,37 @@ final class Packs {
     }
 
     /** Reads the icons of the pack CraftEngine just made. @return whether they differ from the ones our fonts were built with */
-    boolean craftEngine(Path pack) throws IOException {
+    boolean craftEngine(Path pack, Collection<UUID> online) throws IOException {
+        boolean has = Files.isDirectory(pack.resolve("assets/trellis/font"));
+        if (has && !Files.exists(merged())) {
+            outdated.addAll(online);
+            Files.createDirectories(merged().getParent());
+            Files.createFile(merged());
+            log.info("The dialog fonts are in CraftEngine's pack");
+        } else if (!has) {
+            Files.deleteIfExists(merged());
+            log.warning("CraftEngine made a pack without the dialog fonts, so players get Minecraft's own buttons");
+        }
+        boolean others = has && taken != null && changed(merged(), ("# Minecraft's icons in CraftEngine's pack\n" + String.join("\n", taken)).getBytes(StandardCharsets.UTF_8));
         Icons found = new Icons();
-        IconFinder.find(new Folder(pack), null, found, true);
+        Folder files = new Folder(pack);
+        IconFinder.find(files, null, found, true);
         // the game's own items are known already; what a pack changes about them is drawn from its textures anyway
         StringBuilder b = new StringBuilder();
         for (String line : found.table().split("\n")) if (line.substring(0, Math.max(0, line.indexOf('|'))).replace("sprite:", "").contains(":") && !line.startsWith("trellis:")) b.append(line).append('\n');
-        Path at = craftEngineIcons();
-        String old = Files.isRegularFile(at) ? Files.readString(at) : "";
-        if (old.contentEquals(b)) return false;
-        Files.createDirectories(at.getParent());
-        Files.writeString(at, b);
+        Map<String, byte[]> used = new TreeMap<>();
+        for (Icons.Layer l : Icons.parse(b.toString()).textures(false)) {
+            byte[] png = Zip.safe(path(l)) ? files.bytes(path(l)) : null;
+            if (png != null) used.put(path(l), png);
+        }
+        Files.createDirectories(craftEngineIcons().getParent());
+        // both, because a texture can change while the list stays the same
+        return others | changed(craftEngineIcons(), b.toString().getBytes(StandardCharsets.UTF_8)) | changed(craftEngineTextures(), Zip.write(used));
+    }
+
+    private static boolean changed(Path at, byte[] now) throws IOException {
+        if (Files.isRegularFile(at) && Arrays.equals(Files.readAllBytes(at), now)) return false;
+        Files.write(at, now);
         return true;
     }
 
@@ -108,17 +192,22 @@ final class Packs {
         try (Stream<Path> s = Files.walk(folder, 8)) { return s.filter(p -> p.toString().endsWith(ending) && Files.isRegularFile(p)).sorted().limit(2000).toList(); }
     }
 
-    /** Builds the pack, and writes it only when something changed: CraftEngine goes by the file's date. */
-    void build(Icons icons, Map<String, byte[]> textures) throws IOException {
-        byte[] z = Zip.write(Pack.build(icons, textures, !delivery().equals("craftengine")));
+    /** Builds the pack, and writes it only when something changed: CraftEngine goes by the file's date. @return whether it did */
+    synchronized boolean build(Icons icons, Map<String, IconFinder.Image> pixels) throws IOException {
+        Set<String> wanted = wanted(icons);
+        Files.createDirectories(askedFile().getParent());
+        changed(askedFile(), asked.stream().sorted().map(id -> id + "\n").collect(java.util.stream.Collectors.joining()).getBytes(StandardCharsets.UTF_8));
+        byte[] z = Zip.write(Pack.build(icons.keep(wanted::contains, id -> { }), Map.of(), pixels, !delivery().equals("craftengine")));
         zip = z;
+        inFile = wanted;
         try { hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(z)); }
         catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
-        if (Files.isRegularFile(file()) && Arrays.equals(Files.readAllBytes(file()), z)) return;
+        if (Files.isRegularFile(file()) && Arrays.equals(Files.readAllBytes(file()), z)) return false;
         Files.createDirectories(folder);
         Path tmp = folder.resolve("trellis-pack.zip.tmp");
         Files.write(tmp, z);
         Files.move(tmp, file(), StandardCopyOption.REPLACE_EXISTING);
+        return true;
     }
 
     void start() throws IOException {
@@ -168,7 +257,7 @@ final class Packs {
         boolean ours = delivery().equals("craftengine") || e.getID().equals(ID);
         if (!ours) return false;
         switch (e.getStatus()) {
-            case SUCCESSFULLY_LOADED -> { return loaded.add(e.getPlayer().getUniqueId()); }
+            case SUCCESSFULLY_LOADED -> { outdated.remove(e.getPlayer().getUniqueId()); return loaded.add(e.getPlayer().getUniqueId()); }
             case DISCARDED -> { if (e.getID().equals(ID)) loaded.remove(e.getPlayer().getUniqueId()); }
             default -> { }
         }
@@ -176,9 +265,18 @@ final class Packs {
     }
 
     /** With "manual" the server can't know, and it is the owner who says that everyone has the fonts. */
-    boolean has(Player p) { return delivery().equals("manual") || loaded.contains(p.getUniqueId()) || delivery().equals("craftengine") && p.hasResourcePack(); }
+    boolean has(Player p) {
+        // Floodgate gives Bedrock players ids that start with zeros. Geyser says they loaded the pack, but it is none for them
+        if (p.getUniqueId().getMostSignificantBits() == 0) return false;
+        return switch (delivery()) {
+            case "manual" -> true;
+            // which pack a player loaded isn't said, and one loaded while joining is only known by hasResourcePack
+            case "craftengine" -> Files.exists(merged()) && !outdated.contains(p.getUniqueId()) && (loaded.contains(p.getUniqueId()) || p.hasResourcePack());
+            default -> loaded.contains(p.getUniqueId());
+        };
+    }
 
-    void forget(Player p) { loaded.remove(p.getUniqueId()); }
+    void forget(Player p) { loaded.remove(p.getUniqueId()); outdated.remove(p.getUniqueId()); }
 
     static IconFinder.Image image(byte[] png) {
         try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(png))) {

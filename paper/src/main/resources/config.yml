@@ -11,6 +11,9 @@ pack:
   host: ""
   url: ""
   required: false
+  # Pictures of Minecraft's items that are always in the pack, such as "*_spawn_egg". The ones your layouts
+  # use are added by themselves, so this only saves the placeholder the first time. Each costs players memory.
+  icons: []
   # Question shown when the pack is offered. Empty: Minecraft's own.
   prompt: ""
   # Line above dialogs for players who don't have the pack. They get Minecraft's own buttons instead.
