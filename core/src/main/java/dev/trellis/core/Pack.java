@@ -69,7 +69,8 @@ public final class Pack {
         List<Sheet> vanilla = sheets(out, icons.textures(false), Map.of()), custom = sheets(out, icons.textures(true), pixels);
         String chars = textSheet(out);
         for (int y = 0; y < Encoder.GRID; y++) {
-            font(out, "t" + y, List.of(spaces, "{\"type\":\"space\",\"advances\":{\" \":" + Font.SPACE + "}}", bitmap("trellis:font/text.png", Font.CELL, 7 - y, chars)));
+            font(out, "t" + y, List.of(spaces, "{\"type\":\"space\",\"advances\":{\" \":" + Font.SPACE + "}}", bitmap("trellis:font/text.png", Font.CELL, 7 - y, chars),
+                "{\"type\":\"reference\",\"id\":\"minecraft:include/default\"}")); // what Monogram lacks comes from the client's font
             icons(out, "i" + y, spaces, vanilla, y);
             icons(out, "c" + y, spaces, custom, y);
         }

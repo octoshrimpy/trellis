@@ -76,7 +76,7 @@ public final class Font {
                 case 0x2013, 0x2212 -> '-';
                 case 0x2022 -> 0xB7;
                 case 0x200B, 0x200D, 0xFE0F, '\r' -> -1;
-                default -> UNKNOWN;
+                default -> fallback(cp) ? cp : UNKNOWN;
             };
             if (to != cp && b == null) b = new StringBuilder(s.substring(0, i));
             if (b != null && to >= 0) b.appendCodePoint(to);
@@ -85,9 +85,18 @@ public final class Font {
         return b == null ? s : b.toString();
     }
 
+    /** Width the client's own font is assumed to give a character Monogram lacks (emoji and the like), spacing included. */
+    public static final int FALLBACK = 9;
+
+    /** Characters the font doesn't have but the client's default font may: the pack's fonts hand those on to it. */
+    public static boolean fallback(int cp) {
+        return cp >= 0x80 && Character.isDefined(cp) && !Character.isISOControl(cp) && Character.getType(cp) != Character.PRIVATE_USE;
+    }
+
     public static int advance(int cp, boolean bold) {
         int b = bold ? 1 : 0;
         if (cp == ' ') return SPACE + b;
+        if (!GLYPHS.containsKey(cp) && fallback(cp)) return FALLBACK + b;
         Glyph g = GLYPHS.get(cp);
         return (g == null ? GLYPHS.get(UNKNOWN) : g).width + 1 + b;
     }

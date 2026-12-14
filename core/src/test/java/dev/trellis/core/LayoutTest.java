@@ -38,7 +38,8 @@ class LayoutTest {
         assertEquals(5 + 1 + 4 + 1 + 5 - 1, Font.width("A A", false) );
         assertEquals(Font.width("Hello", false) + 5, Font.width("Hello", true));
         assertEquals(0, Font.width("", false));
-        assertEquals(new String(Character.toChars(Font.UNKNOWN)), Font.clean("漢"));
+        assertEquals("漢", Font.clean("漢")); // handed to the client's own font
+        assertEquals(new String(Character.toChars(Font.UNKNOWN)), Font.clean("\u0001"));
         assertEquals("a b'c", Font.clean("a\u00A0b\u2019c".replace('\u2019', '\u2018')));
     }
 
