@@ -70,7 +70,7 @@ public final class Pack {
         String chars = textSheet(out);
         for (int y = 0; y < Encoder.GRID; y++) {
             font(out, "t" + y, List.of(spaces, "{\"type\":\"space\",\"advances\":{\" \":" + Font.SPACE + "}}", bitmap("trellis:font/text.png", Font.CELL, 7 - y, chars),
-                "{\"type\":\"reference\",\"id\":\"minecraft:include/default\"}")); // what Monogram lacks comes from the client's font
+                "{\"type\":\"reference\",\"id\":\"minecraft:default\"}")); // what Monogram lacks comes from the client's font
             icons(out, "i" + y, spaces, vanilla, y);
             icons(out, "c" + y, spaces, custom, y);
         }
